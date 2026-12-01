@@ -60,6 +60,8 @@ open /Applications/LuxLink.app
 
 Negative values on the external brightness slider use software dimming. Use `⌥F1` or `⌃⌥↓` to dim, and `⌥F2` or `⌃⌥↑` to brighten. These shortcuts require no Accessibility permission.
 
+On macOS 26 and later, enable both switches under **Main Settings → Sync and Advanced → Brightness Overlay on Both Displays** to replace the macOS overlay when using the built-in display brightness keys. Click **Grant Accessibility Access**, allow LuxLink in System Settings, then return to LuxLink.
+
 ### Interface language
 
 In **Main Settings → Configuration & System → App language**, choose Simplified Chinese, English, Japanese, Korean, or Spanish. LuxLink follows your macOS language preferences by default and falls back to English. Changes take effect immediately and persist after you reopen LuxLink.

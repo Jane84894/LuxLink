@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import CoreGraphics
 import Foundation
 import Observation
@@ -178,17 +179,27 @@ public final class SyncEngine {
     public var isDualScreenOSDEnabled: Bool {
         didSet {
             userDefaults.set(isDualScreenOSDEnabled, forKey: Self.dualScreenOSDKey)
+            refreshNativeBrightnessKeyInterception()
             if !isDualScreenOSDEnabled {
                 osdController.hideImmediately()
             }
         }
     }
 
-    /// 显示软件 OSD 时尝试通过 OSD.framework 淡出经典系统亮度浮窗
+    /// 使用 LuxLink 的亮度提示条替代系统亮度提示。
     public var suppressSystemOSDWhenActive: Bool {
         didSet {
             userDefaults.set(suppressSystemOSDWhenActive, forKey: Self.suppressSystemOSDKey)
+            refreshNativeBrightnessKeyInterception()
         }
+    }
+
+    private(set) var isNativeBrightnessKeyInterceptionActive = false
+
+    func requestNativeBrightnessKeyAccess() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+        AXIsProcessTrustedWithOptions(options as CFDictionary)
+        refreshNativeBrightnessKeyInterception()
     }
 
     /// 顶部双屏亮度条自动隐藏停留时长（秒，0.8 ~ 4.0）
@@ -396,8 +407,12 @@ public final class SyncEngine {
             onStepDown: { [weak self] in self?.stepBrightnessDown() },
             onStepUp: { [weak self] in self?.stepBrightnessUp() }
         )
+        hk.onNativeBrightnessKey = { [weak self] key, fine in
+            self?.handleNativeBrightnessKey(key, fine: fine) ?? false
+        }
         hk.start()
         hotkeyMonitor = hk
+        refreshNativeBrightnessKeyInterception()
         updateClockTimer()
         refreshConnectionNow()
     }
@@ -1029,6 +1044,39 @@ public final class SyncEngine {
 
     // MARK: - 私有同步逻辑与定时/系统监听
 
+    private func refreshNativeBrightnessKeyInterception() {
+        guard #available(macOS 26, *), let hotkeyMonitor else { return }
+        let enabled = isDualScreenOSDEnabled && suppressSystemOSDWhenActive && AXIsProcessTrusted()
+        isNativeBrightnessKeyInterceptionActive = hotkeyMonitor.setNativeBrightnessKeyInterception(enabled)
+    }
+
+    private func handleNativeBrightnessKey(_ key: BrightnessMediaKey, fine: Bool) -> Bool {
+        guard !isDisplaysAsleep, let current = brightnessMonitor.readBuiltInBrightness() else { return false }
+
+        if current <= 0.005 {
+            if key == .down {
+                stepBrightnessDown()
+                return true
+            }
+            if virtualSubZeroBuiltIn < 0 || unifiedExternalBrightness < 0 {
+                stepBrightnessUp()
+                return true
+            }
+        }
+
+        let target = key.nextBrightness(from: current, fine: fine)
+        guard brightnessMonitor.writeBuiltInBrightness(target) else { return false }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if target == current {
+                self.presentDualScreenOSD()
+            } else {
+                self.handleBuiltInBrightnessChanged(target)
+            }
+        }
+        return true
+    }
+
     private func handleBuiltInBrightnessChanged(_ newBrightness: Float) {
         let valueChanged = abs(newBrightness - builtInBrightness) > 0.002
         builtInBrightness = newBrightness
@@ -1324,6 +1372,15 @@ public final class SyncEngine {
             }
         }
 
+        let activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshNativeBrightnessKeyInterception()
+            }
+        }
         let termObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification,
             object: nil,
@@ -1348,7 +1405,7 @@ public final class SyncEngine {
         }
 
         observerBag.workspaceTokens = [wakeObserver, screensWakeObserver, screensSleepObserver]
-        observerBag.defaultTokens = [termObserver]
+        observerBag.defaultTokens = [activationObserver, termObserver]
         observerBag.distributedTokens = [cliObserver]
 
         CGDisplayRegisterReconfigurationCallback(

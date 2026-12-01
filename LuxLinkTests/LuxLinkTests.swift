@@ -1,6 +1,45 @@
+import AppKit
 import Foundation
 import Testing
 @testable import LuxLinkCore
+
+@Suite("Native brightness key interception")
+@MainActor
+struct NativeBrightnessKeyTests {
+    @Test("Consumes only handled brightness presses, repeats and their releases")
+    func interceptBrightnessEvents() {
+        let monitor = SubZeroHotkeyMonitor(onStepDown: {}, onStepUp: {})
+        var targets: [Float] = []
+        monitor.onNativeBrightnessKey = { key, fine in
+            targets.append(key.nextBrightness(from: 0.5, fine: fine))
+            return key == .up
+        }
+
+        #expect(!monitor.interceptBrightnessEvent(event(2, state: 0x0B00)))
+        #expect(!monitor.interceptBrightnessEvent(event(0, state: 0x0A00)))
+        #expect(!monitor.interceptBrightnessEvent(event(3, state: 0x0A00, modifiers: .option)))
+        #expect(!monitor.interceptBrightnessEvent(event(3, state: 0x0A00)))
+        #expect(!monitor.interceptBrightnessEvent(event(3, state: 0x0B00)))
+        #expect(monitor.interceptBrightnessEvent(event(2, state: 0x0A00)))
+        #expect(monitor.interceptBrightnessEvent(event(2, state: 0x0A01, modifiers: [.option, .shift])))
+        #expect(monitor.interceptBrightnessEvent(event(2, state: 0x0B00)))
+        #expect(targets == [0.4375, 0.5625, 0.515625])
+    }
+
+    @Test("Clamps native key steps to the hardware range")
+    func clampBrightnessSteps() {
+        #expect(BrightnessMediaKey.down.nextBrightness(from: 0.02, fine: false) == 0)
+        #expect(BrightnessMediaKey.up.nextBrightness(from: 0.99, fine: true) == 1)
+    }
+
+    private func event(_ key: Int, state: Int, modifiers: NSEvent.ModifierFlags = []) -> NSEvent {
+        NSEvent.otherEvent(
+            with: .systemDefined, location: .zero, modifierFlags: modifiers,
+            timestamp: 0, windowNumber: 0, context: nil, subtype: 8,
+            data1: (key << 16) | state, data2: -1
+        )!
+    }
+}
 
 @Suite("CalibrationStore Tests")
 struct CalibrationStoreTests {

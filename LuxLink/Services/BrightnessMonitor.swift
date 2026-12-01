@@ -5,6 +5,7 @@ import Foundation
 /// 同时支持切换系统原生环境光自动亮度补偿（DisplayServicesEnableAmbientLightCompensation），全程不监听键盘事件
 public final class BrightnessMonitor: @unchecked Sendable {
     private typealias GetBrightnessFunc = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
+    private typealias SetBrightnessFunc = @convention(c) (CGDirectDisplayID, Float) -> Int32
     private typealias GetALCEnabledFunc = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Bool>) -> Int32
     private typealias SetALCEnabledFunc = @convention(c) (CGDirectDisplayID, Bool) -> Int32
 
@@ -13,6 +14,7 @@ public final class BrightnessMonitor: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.local.LuxLink.brightnessMonitor", qos: .utility)
     private let frameworkHandle: UnsafeMutableRawPointer?
     private let getBrightnessSymbol: GetBrightnessFunc?
+    private let setBrightnessSymbol: SetBrightnessFunc?
     private let getALCEnabledSymbol: GetALCEnabledFunc?
     private let setALCEnabledSymbol: SetALCEnabledFunc?
 
@@ -25,6 +27,9 @@ public final class BrightnessMonitor: @unchecked Sendable {
         let handle = dlopen(Self.frameworkPath, RTLD_LAZY)
         self.frameworkHandle = handle
         if let handle {
+            self.setBrightnessSymbol = dlsym(handle, "DisplayServicesSetBrightness").map {
+                unsafeBitCast($0, to: SetBrightnessFunc.self)
+            }
             if let sym = dlsym(handle, "DisplayServicesGetBrightness") {
                 self.getBrightnessSymbol = unsafeBitCast(sym, to: GetBrightnessFunc.self)
             } else {
@@ -42,6 +47,7 @@ public final class BrightnessMonitor: @unchecked Sendable {
             }
         } else {
             self.getBrightnessSymbol = nil
+            self.setBrightnessSymbol = nil
             self.getALCEnabledSymbol = nil
             self.setALCEnabledSymbol = nil
         }
@@ -63,6 +69,12 @@ public final class BrightnessMonitor: @unchecked Sendable {
         let status = getBrightnessSymbol(displayID, &brightness)
         guard status == 0 else { return nil }
         return min(max(brightness, 0.0), 1.0)
+    }
+
+    /// Adjusts the backlight directly, without generating a system brightness key event.
+    func writeBuiltInBrightness(_ brightness: Float) -> Bool {
+        guard let setBrightnessSymbol, let displayID = findBuiltInDisplayID() else { return false }
+        return setBrightnessSymbol(displayID, brightness.clamped(to: 0...1)) == 0
     }
 
     /// 查询系统原生“自动调节亮度”开关状态

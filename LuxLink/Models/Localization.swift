@@ -55,7 +55,10 @@ enum L10n {
         let resources = Bundle.main
         #endif
         return Dictionary(uniqueKeysWithValues: AppLanguage.allCases.compactMap { language in
-            guard let url = resources.url(forResource: language.rawValue, withExtension: "lproj"),
+            // SwiftPM can lowercase the language folder (zh-hans.lproj).
+            let url = resources.url(forResource: language.rawValue, withExtension: "lproj")
+                ?? resources.url(forResource: language.rawValue.lowercased(), withExtension: "lproj")
+            guard let url,
                   let bundle = Bundle(url: url) else { return nil }
             return (language, bundle)
         })

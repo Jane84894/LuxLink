@@ -95,7 +95,9 @@ public final class BrightnessOSDController {
         guard NSApp != nil else { return }
 
         if suppressSystemOSD {
-            systemOSDSuppressor.fadeSystemOSD(for: Array(activeDisplayIDs))
+            if #unavailable(macOS 26) {
+                systemOSDSuppressor.fadeSystemOSD(for: Array(activeDisplayIDs))
+            }
         }
 
         let work = DispatchWorkItem { [weak self] in
@@ -383,8 +385,7 @@ private final class OSDPillContentView: NSView {
     }
 }
 
-/// 通过 macOS 官方内置的 OSD.framework 私有类在支持经典 OSDUIHelper 的系统版本上淡出系统亮度浮窗
-/// （macOS 26/27 将硬件按键 HUD 移入受保护系统进程后，不使用 CGEventTap 拦截按键则无法屏蔽硬件 F1/F2 的系统 HUD）
+/// 在使用经典 OSDUIHelper 的 macOS 版本上淡出系统亮度浮窗。
 @MainActor
 private final class SystemOSDSuppressor {
     private static let frameworkPath = "/System/Library/PrivateFrameworks/OSD.framework/OSD"

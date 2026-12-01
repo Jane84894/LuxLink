@@ -164,9 +164,22 @@ struct SyncParametersSettingsSection: View {
                 Toggle(L10n.text("调节亮度时同时在内置屏与外接屏顶部显示亮度提示条"), isOn: $engine.isDualScreenOSDEnabled)
                     .toggleStyle(.switch)
 
-                Toggle(L10n.text("软件 OSD 显示时自动淡出经典系统亮度 OSD"), isOn: $engine.suppressSystemOSDWhenActive)
+                Toggle(L10n.text("使用 LuxLink 提示条替代系统亮度提示"), isOn: $engine.suppressSystemOSDWhenActive)
                     .toggleStyle(.switch)
                     .disabled(!engine.isDualScreenOSDEnabled)
+
+                if #available(macOS 26, *),
+                   engine.isDualScreenOSDEnabled,
+                   engine.suppressSystemOSDWhenActive,
+                   !engine.isNativeBrightnessKeyInterceptionActive {
+                    Text(L10n.text("在 macOS 26 及以上版本，替代亮度键触发的系统提示需要辅助功能权限。授权后返回 LuxLink。"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Button(L10n.text("授予辅助功能权限")) {
+                        engine.requestNativeBrightnessKeyAccess()
+                    }
+                    .controlSize(.small)
+                }
 
                 ParameterSliderRow(
                     title: L10n.text("提示条自动隐藏停留时长"),
@@ -178,17 +191,11 @@ struct SyncParametersSettingsSection: View {
                 )
                 .disabled(!engine.isDualScreenOSDEnabled)
 
-                HStack(alignment: .top) {
-                    Text(L10n.text("提示：使用 LuxLink 滑块、⌥F1/⌥F2 或命令行时不会触发系统 OSD；macOS 14/15 会自动淡出系统 OSDUIHelper；macOS 26/27 物理 F1/F2 键由系统进程直接接管绘制，因本软件坚持零辅助功能权限原则不使用 CGEventTap 拦截物理按键，按原生 F1/F2 时系统原生条仍可能并行显示。"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L10n.text("预览双屏提示条")) {
-                        engine.previewDualScreenOSD()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                Button(L10n.text("预览双屏提示条")) {
+                    engine.previewDualScreenOSD()
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
     }

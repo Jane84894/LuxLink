@@ -156,7 +156,8 @@
 "接口通道" = "Connection";
 "提示条自动隐藏停留时长" = "Overlay Display Time";
 "提示：'{0}' 需要 LuxLink 菜单栏主程序在运行（请先执行 open /Applications/LuxLink.app）。\n" = "'{0}' requires the LuxLink menu bar app. Run open /Applications/LuxLink.app first.\n";
-"提示：使用 LuxLink 滑块、⌥F1/⌥F2 或命令行时不会触发系统 OSD；macOS 14/15 会自动淡出系统 OSDUIHelper；macOS 26/27 物理 F1/F2 键由系统进程直接接管绘制，因本软件坚持零辅助功能权限原则不使用 CGEventTap 拦截物理按键，按原生 F1/F2 时系统原生条仍可能并行显示。" = "The LuxLink sliders, ⌥F1/⌥F2, and CLI commands show the LuxLink overlay. On macOS 14/15, LuxLink automatically fades out the system overlay (OSDUIHelper). On macOS 26/27, the system handles physical F1/F2 keys directly and may show its own overlay alongside LuxLink’s. LuxLink avoids intercepting these keys with CGEventTap so it can work without Accessibility permission.";
+"在 macOS 26 及以上版本，替代亮度键触发的系统提示需要辅助功能权限。授权后返回 LuxLink。" = "On macOS 26 and later, replacing the overlay shown by the brightness keys requires Accessibility access. Return to LuxLink after granting access.";
+"授予辅助功能权限" = "Grant Accessibility Access";
 "支持" = "Supported";
 "支持的控制指令" = "Supported Controls";
 "收起" = "Collapse";
@@ -242,7 +243,7 @@
 "越短跟随 F1/F2 越跟手，默认 150 ms" = "Shorter intervals respond faster to F1/F2. The default is 150 ms.";
 "跟随系统" = "System";
 "轮询、DDC 通信与零下步进详细参数" = "Polling, DDC, and Below-Zero Dimming";
-"软件 OSD 显示时自动淡出经典系统亮度 OSD" = "Fade out the macOS brightness overlay when the LuxLink overlay appears";
+"使用 LuxLink 提示条替代系统亮度提示" = "Show the LuxLink overlay in place of the macOS brightness overlay";
 "软件护眼降蓝光开关及色温强度" = "Toggle blue-light reduction and adjust warmth";
 "软件调光与护眼同时作用于内置屏幕" = "Also apply software dimming and blue-light reduction to the built-in display";
 "软压暗" = "Software Dimming";

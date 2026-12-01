@@ -1,15 +1,34 @@
 import AppKit
 import Carbon
+import CoreGraphics
 import Foundation
 
-/// 零权限键盘零下亮度步进监听器（不使用 CGEventTap，也不调用任何辅助功能弹窗 API）
-/// 1) 注册免权限 Carbon 全局热键（⌥F1 / ⌥F2 与 ⌃⌥↓ / ⌃⌥↑）直接进入/退出零下软件压暗
-/// 2) 被动监听 NSEvent .systemDefined 亮度功能键（若系统环境已放行，在 0% 时再按 F1 也可直接步入软件压暗）
+enum BrightnessMediaKey: Int {
+    case up = 2
+    case down = 3
+
+    init?(event: NSEvent) {
+        // NX_SUBTYPE_AUX_CONTROL_BUTTONS
+        guard event.type == .systemDefined, event.subtype.rawValue == 8 else { return nil }
+        self.init(rawValue: (event.data1 >> 16) & 0xFFFF)
+    }
+
+    func nextBrightness(from brightness: Float, fine: Bool) -> Float {
+        let step: Float = fine ? 1.0 / 64 : 1.0 / 16
+        return (brightness + (self == .up ? step : -step)).clamped(to: 0...1)
+    }
+}
+
+/// 注册零下亮度快捷键，也可拦截亮度媒体键以只显示 LuxLink OSD。
 @MainActor
 public final class SubZeroHotkeyMonitor {
     private var globalSystemMonitor: Any?
     private var hotKeyHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef?] = []
+    private var brightnessEventTap: CFMachPort?
+    private var brightnessEventSource: CFRunLoopSource?
+    private var interceptedKeys = Set<BrightnessMediaKey>()
+    var onNativeBrightnessKey: ((BrightnessMediaKey, Bool) -> Bool)?
 
     private let onStepDown: @MainActor () -> Void
     private let onStepUp: @MainActor () -> Void
@@ -23,7 +42,9 @@ public final class SubZeroHotkeyMonitor {
     }
 
     deinit {
-        // Hotkey cleanup happens in stop() called before termination or via nonisolated cleanup
+        // The event tap holds an unretained pointer to this monitor.
+        if let brightnessEventTap { CFMachPortInvalidate(brightnessEventTap) }
+        if let brightnessEventSource { CFRunLoopSourceInvalidate(brightnessEventSource) }
     }
 
     public func start() {
@@ -33,6 +54,7 @@ public final class SubZeroHotkeyMonitor {
     }
 
     public func stop() {
+        setNativeBrightnessKeyInterception(false)
         if let globalSystemMonitor {
             NSEvent.removeMonitor(globalSystemMonitor)
             self.globalSystemMonitor = nil
@@ -53,26 +75,76 @@ public final class SubZeroHotkeyMonitor {
 
     private func registerSystemDefinedMonitor() {
         globalSystemMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.systemDefined]) { [weak self] event in
-            // NX_SUBTYPE_AUX_CONTROL_BUTTONS = 8
-            guard event.subtype.rawValue == 8 else { return }
-            let data1 = event.data1
-            let keyCode = (data1 & 0xFFFF0000) >> 16
-            let keyFlags = data1 & 0x0000FFFF
-            let keyState = (keyFlags & 0xFF00) >> 8
-            // keyState == 0x0A 为按下瞬间
-            guard keyState == 0x0A else { return }
-
-            // NX_KEYTYPE_BRIGHTNESS_UP = 2, NX_KEYTYPE_BRIGHTNESS_DOWN = 3
-            if keyCode == 3 {
-                Task { @MainActor [weak self] in
+            guard let key = BrightnessMediaKey(event: event), event.data1 & 0xFF00 == 0x0A00 else { return }
+            Task { @MainActor [weak self] in
+                if key == .down {
                     self?.onStepDown()
-                }
-            } else if keyCode == 2 {
-                Task { @MainActor [weak self] in
+                } else {
                     self?.onStepUp()
                 }
             }
         }
+    }
+
+    @discardableResult
+    func setNativeBrightnessKeyInterception(_ enabled: Bool) -> Bool {
+        guard enabled else {
+            if let brightnessEventSource { CFRunLoopSourceInvalidate(brightnessEventSource) }
+            if let brightnessEventTap { CFMachPortInvalidate(brightnessEventTap) }
+            brightnessEventSource = nil
+            brightnessEventTap = nil
+            interceptedKeys.removeAll()
+            return false
+        }
+        if let brightnessEventTap, CFMachPortIsValid(brightnessEventTap) {
+            CGEvent.tapEnable(tap: brightnessEventTap, enable: true)
+            return CGEvent.tapIsEnabled(tap: brightnessEventTap)
+        }
+        if brightnessEventTap != nil { setNativeBrightnessKeyInterception(false) }
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: CGEventMask(1) << NSEvent.EventType.systemDefined.rawValue,
+            callback: { _, type, event, context in
+                let original = Unmanaged.passUnretained(event)
+                guard let context else { return original }
+                let monitor = Unmanaged<SubZeroHotkeyMonitor>.fromOpaque(context).takeUnretainedValue()
+                // The tap source is installed only on the main run loop.
+                return MainActor.assumeIsolated {
+                    if type == .tapDisabledByTimeout {
+                        monitor.setNativeBrightnessKeyInterception(true)
+                    }
+                    guard type.rawValue == NSEvent.EventType.systemDefined.rawValue,
+                          let event = NSEvent(cgEvent: event),
+                          monitor.interceptBrightnessEvent(event) else { return original }
+                    return nil
+                }
+            },
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else { return false }
+        guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
+            CFMachPortInvalidate(tap)
+            return false
+        }
+        brightnessEventTap = tap
+        brightnessEventSource = source
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        return CGEvent.tapIsEnabled(tap: tap)
+    }
+
+    func interceptBrightnessEvent(_ event: NSEvent) -> Bool {
+        guard let key = BrightnessMediaKey(event: event) else { return false }
+        let state = event.data1 & 0xFF00
+        if state == 0x0B00 {
+            return interceptedKeys.remove(key) != nil
+        }
+        let modifiers = event.modifierFlags.intersection([.shift, .control, .option, .command])
+        let fine = modifiers == [.option, .shift]
+        guard state == 0x0A00, modifiers.isEmpty || fine,
+              onNativeBrightnessKey?(key, fine) == true else { return false }
+        interceptedKeys.insert(key)
+        return true
     }
 
     // MARK: - Carbon 免权限全局热键（⌥F1 / ⌥F2 与 ⌃⌥↓ / ⌃⌥↑）

@@ -156,7 +156,8 @@
 "接口通道" = "Conexión";
 "提示条自动隐藏停留时长" = "Tiempo de visualización del indicador";
 "提示：'{0}' 需要 LuxLink 菜单栏主程序在运行（请先执行 open /Applications/LuxLink.app）。\n" = "«{0}» requiere la app LuxLink en la barra de menús. Ejecuta primero open /Applications/LuxLink.app.\n";
-"提示：使用 LuxLink 滑块、⌥F1/⌥F2 或命令行时不会触发系统 OSD；macOS 14/15 会自动淡出系统 OSDUIHelper；macOS 26/27 物理 F1/F2 键由系统进程直接接管绘制，因本软件坚持零辅助功能权限原则不使用 CGEventTap 拦截物理按键，按原生 F1/F2 时系统原生条仍可能并行显示。" = "Los controles de LuxLink, ⌥F1/⌥F2 y la línea de comandos muestran el indicador de LuxLink. En macOS 14/15, LuxLink desvanece automáticamente el indicador del sistema (OSDUIHelper). En macOS 26/27, el sistema gestiona directamente las teclas físicas F1/F2 y puede mostrar su propio indicador a la vez. LuxLink evita interceptar estas teclas con CGEventTap para funcionar sin permisos de Accesibilidad.";
+"在 macOS 26 及以上版本，替代亮度键触发的系统提示需要辅助功能权限。授权后返回 LuxLink。" = "En macOS 26 y versiones posteriores, se requiere acceso de Accesibilidad para sustituir el indicador que aparece al pulsar las teclas de brillo. Vuelve a LuxLink después de conceder el acceso.";
+"授予辅助功能权限" = "Conceder acceso de Accesibilidad";
 "支持" = "Compatible";
 "支持的控制指令" = "Controles compatibles";
 "收起" = "Contraer";
@@ -242,7 +243,7 @@
 "越短跟随 F1/F2 越跟手，默认 150 ms" = "Un intervalo más corto acelera la respuesta a F1/F2. El valor predeterminado es 150 ms.";
 "跟随系统" = "Usar idioma del sistema";
 "轮询、DDC 通信与零下步进详细参数" = "Sondeo, DDC y atenuación bajo cero";
-"软件 OSD 显示时自动淡出经典系统亮度 OSD" = "Desvanecer el indicador de macOS al aparecer el de LuxLink";
+"使用 LuxLink 提示条替代系统亮度提示" = "Mostrar el indicador de LuxLink en lugar del indicador de brillo de macOS";
 "软件护眼降蓝光开关及色温强度" = "Activa o desactiva la reducción de luz azul y ajusta la calidez";
 "软件调光与护眼同时作用于内置屏幕" = "Aplicar también la atenuación por software y la reducción de luz azul a la pantalla integrada";
 "软压暗" = "Atenuación por software";
