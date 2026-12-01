@@ -19,7 +19,17 @@ LuxLink 是一款 macOS 菜单栏工具，可让外接显示器的硬件背光�
 
 ## 安装
 
-如果 GitHub Releases 中已有发布版本，下载 LuxLink-macos-arm64.zip，解压后将 LuxLink.app 拖到「应用程序」文件夹。[GitHub Releases](https://github.com/Jane84894/LuxLink/releases)
+从 GitHub Releases 下载适用于 Apple 芯片 Mac 的 DMG 或 ZIP 安装包。[GitHub Releases](https://github.com/Jane84894/LuxLink/releases/latest)
+
+### 使用 DMG 安装（推荐）
+
+1. 打开 **LuxLink-macos-arm64.dmg**。
+2. 在弹出的磁盘窗口中，将 **LuxLink.app** 拖到 **Applications** 文件夹快捷方式。
+3. 推出 LuxLink 磁盘映像，然后从「应用程序」打开 LuxLink。启动后可在 macOS 菜单栏找到它。
+
+### 使用 ZIP 安装
+
+下载并解压 **LuxLink-macos-arm64.zip**，将 **LuxLink.app** 拖到「应用程序」文件夹，再从该文件夹打开应用。
 
 发布包使用 ad hoc 签名。首次打开如果遇到 macOS 的开发者验证提示，可在确认来源后按苹果的步骤打开应用。[Apple 支持](https://support.apple.com/zh-cn/102445)
 
@@ -69,4 +79,4 @@ luxlink --help
 
 ## 发布构建
 
-在 GitHub Actions 中手动运行 **Build macOS release** 可生成 Apple 芯片版 ZIP。推送以 `v` 开头的版本标签（如 `v1.0.0`）会构建同一个包，并上传到对应的 GitHub Release。[构建工作流](.github/workflows/release.yml)
+在 GitHub Actions 中手动运行 **Build macOS release** 可生成 Apple 芯片版 DMG 和 ZIP。推送以 `v` 开头的版本标签（如 `v1.0.0`）会将两个文件上传到对应的 GitHub Release，并附上安装说明。[构建工作流](.github/workflows/release.yml)

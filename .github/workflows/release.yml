@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     runs-on: macos-15
@@ -20,7 +24,7 @@ jobs:
       - name: Build LuxLink
         run: ./Scripts/build_and_install.sh
 
-      - name: Verify and archive the app
+      - name: Verify the app and build DMG and ZIP packages
         run: |
           app=build/LuxLink.app
           test "$(lipo -archs "$app/Contents/MacOS/LuxLink")" = arm64
@@ -31,12 +35,23 @@ jobs:
               sed -n '1p' >> "$RUNNER_TEMP/luxlink-help-headings.txt"
           done
           test "$(sort -u "$RUNNER_TEMP/luxlink-help-headings.txt" | wc -l | tr -d ' ')" = 5
+
+          staging=$(mktemp -d "$RUNNER_TEMP/luxlink-dmg.XXXXXX")
+          ditto "$app" "$staging/LuxLink.app"
+          ln -s /Applications "$staging/Applications"
+          hdiutil create -volname LuxLink -fs HFS+ -format UDZO \
+            -srcfolder "$staging" build/LuxLink-macos-arm64.dmg
+          hdiutil verify build/LuxLink-macos-arm64.dmg
+
           ditto -c -k --sequesterRsrc --keepParent "$app" build/LuxLink-macos-arm64.zip
+          unzip -tq build/LuxLink-macos-arm64.zip
 
       - uses: actions/upload-artifact@v6
         with:
           name: LuxLink-macos-arm64
-          path: build/LuxLink-macos-arm64.zip
+          path: |
+            build/LuxLink-macos-arm64.dmg
+            build/LuxLink-macos-arm64.zip
           if-no-files-found: error
 
   release:
@@ -46,18 +61,33 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@v7
         with:
           name: LuxLink-macos-arm64
+          path: packages
 
-      - name: Attach the zip to the GitHub Release
+      - name: Publish the installers and installation instructions
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" LuxLink-macos-arm64.zip --clobber
+          notes=.github/release-installation.md
+          assets=(packages/LuxLink-macos-arm64.dmg packages/LuxLink-macos-arm64.zip)
+          previous_notes="$RUNNER_TEMP/luxlink-release-notes.md"
+
+          if gh release view "$RELEASE_TAG" --json body --jq '.body // ""' > "$previous_notes"; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+            if ! grep -Fq '<!-- luxlink-installation -->' "$previous_notes"; then
+              updated_notes="$RUNNER_TEMP/luxlink-updated-release-notes.md"
+              { cat "$notes"; printf '\n'; cat "$previous_notes"; } > "$updated_notes"
+              gh release edit "$RELEASE_TAG" --notes-file "$updated_notes"
+            fi
           else
-            gh release create "$RELEASE_TAG" LuxLink-macos-arm64.zip --verify-tag --generate-notes
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --verify-tag --notes-file "$notes" --generate-notes
           fi

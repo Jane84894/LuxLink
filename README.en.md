@@ -19,7 +19,17 @@ LuxLink is a macOS menu bar app that adjusts an external monitor’s hardware ba
 
 ## Installation
 
-When a release is available, download LuxLink-macos-arm64.zip, extract it, and drag LuxLink.app to Applications. [GitHub Releases](https://github.com/Jane84894/LuxLink/releases)
+Download the DMG or ZIP for Apple silicon from GitHub Releases. [GitHub Releases](https://github.com/Jane84894/LuxLink/releases/latest)
+
+### Install from the DMG (recommended)
+
+1. Open **LuxLink-macos-arm64.dmg**.
+2. Drag **LuxLink.app** onto the **Applications** shortcut in the disk image window.
+3. Eject the disk image and open LuxLink from Applications. Its icon appears in the macOS menu bar.
+
+### Install from the ZIP
+
+Download and extract **LuxLink-macos-arm64.zip**, drag **LuxLink.app** into Applications, then open it from there.
 
 The release build is ad hoc signed. If macOS shows a developer verification alert on first launch, confirm the download source and follow Apple's instructions. [Apple Support](https://support.apple.com/en-us/102445)
 
@@ -69,4 +79,4 @@ The `mode` command requires the menu bar app to be running. Use `status` to chec
 
 ## Release builds
 
-Run **Build macOS release** manually in GitHub Actions to build the Apple silicon ZIP. Pushing a version tag that starts with `v`, such as `v1.0.0`, also attaches the ZIP to the corresponding GitHub Release. [Build workflow](.github/workflows/release.yml)
+Run **Build macOS release** manually in GitHub Actions to build the Apple silicon DMG and ZIP. Pushing a version tag that starts with `v`, such as `v1.0.0`, publishes both packages and the installation instructions to the corresponding GitHub Release. [Build workflow](.github/workflows/release.yml)
