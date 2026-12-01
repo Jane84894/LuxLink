@@ -49,7 +49,7 @@ public enum DisplayTopologyService {
 
         return ids.prefix(Int(count)).map { id in
             let isBuiltIn = CGDisplayIsBuiltin(id) != 0
-            let name = screenNames[id] ?? (isBuiltIn ? "MacBook 内置屏" : "外接显示器 #\(id)")
+            let name = screenNames[id] ?? (isBuiltIn ? L10n.text("MacBook 内置屏") : L10n.interpolate("外接显示器 #{0}", id))
             let currentCGMode = CGDisplayCopyDisplayMode(id)
             let currentKey = currentCGMode.map { modeKey(for: $0) }
             let modes = availableModes(for: id)

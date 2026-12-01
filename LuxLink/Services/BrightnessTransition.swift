@@ -10,9 +10,9 @@ public enum TransitionEasing: String, Codable, CaseIterable, Identifiable, Senda
 
     public var displayName: String {
         switch self {
-        case .easeInOut: return "缓入缓出"
-        case .easeOut: return "快起缓停"
-        case .linear: return "线性匀速"
+        case .easeInOut: return L10n.text("缓入缓出")
+        case .easeOut: return L10n.text("快起缓停")
+        case .linear: return L10n.text("线性匀速")
         }
     }
 
@@ -43,10 +43,10 @@ public enum TransitionSpeed: String, Codable, CaseIterable, Identifiable, Sendab
 
     public var displayName: String {
         switch self {
-        case .off: return "关闭"
-        case .fast: return "快速"
-        case .balanced: return "标准"
-        case .smooth: return "柔和"
+        case .off: return L10n.text("关闭")
+        case .fast: return L10n.text("快速")
+        case .balanced: return L10n.text("标准")
+        case .smooth: return L10n.text("柔和")
         }
     }
 

@@ -10,17 +10,17 @@ public enum SyncMode: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .synced: return "双屏联动"
-        case .clock: return "昼夜定时"
-        case .manual: return "纯手动"
+        case .synced: return L10n.text("双屏联动")
+        case .clock: return L10n.text("昼夜定时")
+        case .manual: return L10n.text("纯手动")
         }
     }
 
     public var shortHint: String {
         switch self {
-        case .synced: return "实时跟踪 MacBook 内置屏与 F1/F2 按键"
-        case .clock: return "按日出/日落时间曲线平滑调光（合盖可用）"
-        case .manual: return "保持当前硬件与软件设置，不自动覆盖"
+        case .synced: return L10n.text("实时跟踪 MacBook 内置屏与 F1/F2 按键")
+        case .clock: return L10n.text("按日出/日落时间曲线平滑调光（合盖可用）")
+        case .manual: return L10n.text("保持当前硬件与软件设置，不自动覆盖")
         }
     }
 }

@@ -32,14 +32,17 @@
 		7621C2A906727D0E560315F3 /* DisplayTopologyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C1C49AA319225C8444DDB6 /* DisplayTopologyService.swift */; };
 		91760B2A0FF05824A00DFA85 /* DisplayVisualController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */; };
 		936AE4BC85A72B00E9A6E8E3 /* CalibrationPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */; };
+		94310AF37324391F7727B178 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 229265448F04EF09C22C888C /* Localization.swift */; };
 		985BED70E0727A47A7023947 /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A05D48EB4E3957C45284D9F /* MenuBarContentView.swift */; };
 		B394FE84F2611704AA8C3FB3 /* CalibrationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A00A7F16816CF3408EC885C /* CalibrationStore.swift */; };
+		B9299FCD57B576CE62D424EA /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 1AB8EB3144D1A7836331F856 /* Localizable.strings */; };
 		BFB38F849A3A648F00333733 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C4D4B5920E93D5F4A5DFD9D /* AppKit.framework */; };
 		C286CF92BE776084645FC79B /* LuxLinkCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA6DD9DA04C099088B8F9C7 /* LuxLinkCLI.swift */; };
 		C3CB8E6D08D8295047765A2F /* BrightnessMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631459877EBD73B18D550050 /* BrightnessMonitor.swift */; };
 		CDB64454619EFF7CC76A6D90 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AEAFD161CD7BDF4B05B5A0A6 /* SwiftUI.framework */; };
 		CF96CDB45C6466EE0FC1D930 /* LuxLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */; };
 		D4266F48715B76D6922A4ECD /* LuxLinkConfigSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */; };
+		E133F0F847506C132C9AB55C /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4B63B5DA040FD8826B9452 /* LocalizationTests.swift */; };
 		E15D2093C3CB28D9DADE7D7B /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B5970BCADB595536B6684F10 /* CoreFoundation.framework */; };
 		F33CA1446C2E6926A06B9263 /* Charts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 364494CEC351388F99745893 /* Charts.framework */; };
 		F57D0E1E55CE7C2F8662A915 /* PresetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BD020CB9A91774A8055975 /* PresetStore.swift */; };
@@ -58,9 +61,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		026B988E1D65D5B3E1495BBC /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		07DDFFF7C3DB372A1CB39547 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
 		0A22C02C1909E524EEF7D477 /* SyncMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMode.swift; sourceTree = "<group>"; };
+		0EC9DE1B837E3D6CB6E4D37E /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
 		1A05D48EB4E3957C45284D9F /* MenuBarContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContentView.swift; sourceTree = "<group>"; };
 		1C4D4B5920E93D5F4A5DFD9D /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		229265448F04EF09C22C888C /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		22FB8B5160B6BC1F37C92DCB /* CalibrationCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationCurveView.swift; sourceTree = "<group>"; };
 		26D97B6B81D351470718A13F /* MainSettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsWindowController.swift; sourceTree = "<group>"; };
 		2813D059BF0A310183258AF6 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
@@ -73,15 +80,18 @@
 		3DEB97D240535907A3865235 /* MainSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsView.swift; sourceTree = "<group>"; };
 		4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkConfigSnapshot.swift; sourceTree = "<group>"; };
 		4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPreset.swift; sourceTree = "<group>"; };
+		50814EB8F34BD09D2BE73560 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		618E113063B65684B295D993 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		631459877EBD73B18D550050 /* BrightnessMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessMonitor.swift; sourceTree = "<group>"; };
 		67EC0A88506D471E6A12997B /* MenuBarWidgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarWidgetsView.swift; sourceTree = "<group>"; };
 		6A00A7F16816CF3408EC885C /* CalibrationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationStore.swift; sourceTree = "<group>"; };
 		735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayVisualController.swift; sourceTree = "<group>"; };
+		736131188709E5D49F92FFCF /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		7AA1A89A4C7E264E23BD9B16 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		7B7F91148D26CD606FFF390F /* ExternalDisplayInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDisplayInfo.swift; sourceTree = "<group>"; };
 		7E24CB1C29E30844DEDBC475 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		9C185AB376A03D7006D6B039 /* DisplayManagementTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayManagementTabView.swift; sourceTree = "<group>"; };
+		9E4B63B5DA040FD8826B9452 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 		A23E11E929E9867296BB8F73 /* SubZeroHotkeyMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubZeroHotkeyMonitor.swift; sourceTree = "<group>"; };
 		AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarConfiguration.swift; sourceTree = "<group>"; };
 		AEAFD161CD7BDF4B05B5A0A6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
@@ -160,6 +170,7 @@
 			children = (
 				19AACC06CAAFA52AE413E403 /* App */,
 				AAD43954B984E3170E19F6F8 /* Models */,
+				90EAE115E48EC24C34D9DB84 /* Resources */,
 				773573C591CB649851C862B9 /* Services */,
 				E158C3CC464416383A851FDF /* Views */,
 			);
@@ -184,12 +195,21 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		90EAE115E48EC24C34D9DB84 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1AB8EB3144D1A7836331F856 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		AAD43954B984E3170E19F6F8 /* Models */ = {
 			isa = PBXGroup;
 			children = (
 				2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */,
 				4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */,
 				7B7F91148D26CD606FFF390F /* ExternalDisplayInfo.swift */,
+				229265448F04EF09C22C888C /* Localization.swift */,
 				4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */,
 				AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */,
 				0A22C02C1909E524EEF7D477 /* SyncMode.swift */,
@@ -200,6 +220,7 @@
 		AE95D181C6C928E6CB267F1E /* LuxLinkTests */ = {
 			isa = PBXGroup;
 			children = (
+				9E4B63B5DA040FD8826B9452 /* LocalizationTests.swift */,
 				FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */,
 			);
 			path = LuxLinkTests;
@@ -289,6 +310,10 @@
 			knownRegions = (
 				Base,
 				en,
+				es,
+				ja,
+				ko,
+				"zh-Hans",
 			);
 			mainGroup = 08372C7562186FE9DF171A09;
 			minimizedProjectReferenceProxies = 1;
@@ -309,6 +334,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				69024CD36CF9F80314E7FCEA /* AppIcon.icns in Resources */,
+				B9299FCD57B576CE62D424EA /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,6 +359,7 @@
 				7621C2A906727D0E560315F3 /* DisplayTopologyService.swift in Sources */,
 				91760B2A0FF05824A00DFA85 /* DisplayVisualController.swift in Sources */,
 				0A0CEAF80E7ECF876C4CC7C9 /* ExternalDisplayInfo.swift in Sources */,
+				94310AF37324391F7727B178 /* Localization.swift in Sources */,
 				58700F8775ACC8258A6D07D7 /* LuxLinkApp.swift in Sources */,
 				C286CF92BE776084645FC79B /* LuxLinkCLI.swift in Sources */,
 				D4266F48715B76D6922A4ECD /* LuxLinkConfigSnapshot.swift in Sources */,
@@ -354,6 +381,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E133F0F847506C132C9AB55C /* LocalizationTests.swift in Sources */,
 				CF96CDB45C6466EE0FC1D930 /* LuxLinkTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -367,6 +395,21 @@
 			targetProxy = A971FD0030CC97D6C9105930 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		1AB8EB3144D1A7836331F856 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				736131188709E5D49F92FFCF /* en */,
+				026B988E1D65D5B3E1495BBC /* es */,
+				0EC9DE1B837E3D6CB6E4D37E /* ja */,
+				07DDFFF7C3DB372A1CB39547 /* ko */,
+				50814EB8F34BD09D2BE73560 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		2F8E2859F59550603206E1F6 /* Debug */ = {

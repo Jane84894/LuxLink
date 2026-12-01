@@ -30,7 +30,7 @@ struct DisplayManagementTabView: View {
     private var inputSourceSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("信号输入源（VCP 0x60）", systemImage: "cable.connector")
+                Label(L10n.text("信号输入源（VCP 0x60）"), systemImage: "cable.connector")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(InputSourceOption.label(for: engine.externalInputSource))
@@ -61,11 +61,11 @@ struct DisplayManagementTabView: View {
     private var clockScheduleSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("昼夜定时计划", systemImage: "clock")
+                Label(L10n.text("昼夜定时计划"), systemImage: "clock")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 if engine.syncMode == .clock {
-                    Text("生效中")
+                    Text(L10n.text("生效中"))
                         .font(.caption2)
                         .foregroundStyle(.green)
                         .padding(.horizontal, 6)
@@ -75,7 +75,7 @@ struct DisplayManagementTabView: View {
             }
 
             HStack {
-                Text("白天起点 \(formatMinutes(engine.schedule.dayStartMinute))")
+                Text(L10n.interpolate("白天起点 {0}", formatMinutes(engine.schedule.dayStartMinute)))
                     .font(.caption.monospacedDigit())
                 Spacer()
                 Stepper("", value: $engine.schedule.dayStartMinute, in: 300...720, step: 30)
@@ -84,7 +84,7 @@ struct DisplayManagementTabView: View {
             }
 
             HStack {
-                Text("夜晚起点 \(formatMinutes(engine.schedule.nightStartMinute))")
+                Text(L10n.interpolate("夜晚起点 {0}", formatMinutes(engine.schedule.nightStartMinute)))
                     .font(.caption.monospacedDigit())
                 Spacer()
                 Stepper("", value: $engine.schedule.nightStartMinute, in: 960...1380, step: 30)
@@ -94,7 +94,7 @@ struct DisplayManagementTabView: View {
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("白天亮度 \(engine.schedule.dayBrightness)%")
+                    Text(L10n.interpolate("白天亮度 {0}%", engine.schedule.dayBrightness))
                         .font(.caption2.monospacedDigit())
                     Slider(
                         value: Binding(
@@ -107,7 +107,7 @@ struct DisplayManagementTabView: View {
                     .controlSize(.small)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("夜晚亮度 \(engine.schedule.nightBrightness)%")
+                    Text(L10n.interpolate("夜晚亮度 {0}%", engine.schedule.nightBrightness))
                         .font(.caption2.monospacedDigit())
                     Slider(
                         value: Binding(
@@ -130,12 +130,12 @@ struct DisplayManagementTabView: View {
     private var topologySection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("分辨率与多屏配置", systemImage: "display.2")
+                Label(L10n.text("分辨率与多屏配置"), systemImage: "display.2")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 if engine.topologyItems.count >= 2 {
                     let isMirrored = engine.topologyItems.contains(where: \.isMirrored)
-                    Button(isMirrored ? "取消镜像" : "镜像双屏") {
+                    Button(isMirrored ? L10n.text("取消镜像") : L10n.text("镜像双屏")) {
                         engine.toggleMirroring(!isMirrored)
                     }
                     .font(.caption)
@@ -153,7 +153,7 @@ struct DisplayManagementTabView: View {
                         Text(item.name)
                             .font(.caption.weight(.medium))
                         if item.isMain {
-                            Text("主屏")
+                            Text(L10n.text("主屏"))
                                 .font(.caption2)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
@@ -162,7 +162,7 @@ struct DisplayManagementTabView: View {
                         }
                         Spacer()
                         if !item.isMain {
-                            Button("设为主屏") {
+                            Button(L10n.text("设为主屏")) {
                                 engine.setMainDisplay(item.id)
                             }
                             .font(.caption2)
@@ -172,7 +172,7 @@ struct DisplayManagementTabView: View {
                     }
 
                     if !item.availableModes.isEmpty {
-                        Picker("分辨率", selection: Binding(
+                        Picker(L10n.text("分辨率"), selection: Binding(
                             get: { item.currentModeID ?? item.availableModes.first?.id ?? "" },
                             set: { selectedID in
                                 if let mode = item.availableModes.first(where: { $0.id == selectedID }) {

@@ -71,7 +71,7 @@ public final class BrightnessOSDController {
             activeDisplayIDs.insert(displayID)
 
             let isBuiltIn = CGDisplayIsBuiltin(displayID) != 0
-            let title = isBuiltIn ? "内屏" : (externalName?.isEmpty == false ? externalName! : screen.localizedName)
+            let title = isBuiltIn ? L10n.text("内屏") : (externalName?.isEmpty == false ? externalName! : screen.localizedName)
             let percent = isBuiltIn ? builtInPercent : externalPercent
             let state = OSDItemState(title: title, isBuiltIn: isBuiltIn, brightnessPercent: percent)
             updatedStates[displayID] = state

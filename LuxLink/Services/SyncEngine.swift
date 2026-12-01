@@ -248,6 +248,10 @@ public final class SyncEngine {
     // MARK: - 状态与系统服务
 
     public private(set) var statusNote: String?
+
+    func clearStatusNote() {
+        statusNote = nil
+    }
     public private(set) var lastSyncedBrightness: Int?
     public private(set) var lastSyncDate: Date?
     public var isLaunchAtLoginEnabled: Bool = false
@@ -417,7 +421,7 @@ public final class SyncEngine {
                 if let info {
                     self.statusNote = info.supportsDDCRead
                         ? nil
-                        : "已连接 \(info.name)，当前以单向 DDC 写入模式运行"
+                        : L10n.interpolate("已连接 {0}，当前以单向 DDC 写入模式运行", info.displayName)
                     if let b = info.initialBrightness {
                         self.externalBrightness = b
                         self.unifiedExternalBrightness = (b == 0 && self.subZeroDimming > 0) ? -self.subZeroDimming : b
@@ -436,7 +440,7 @@ public final class SyncEngine {
                         self.applyClockSchedule(force: true)
                     }
                 } else {
-                    self.statusNote = "未检测到外接显示器"
+                    self.statusNote = L10n.text("未检测到外接显示器")
                     self.lastSyncedBrightness = nil
                 }
             }
@@ -498,7 +502,7 @@ public final class SyncEngine {
         }
         presentDualScreenOSD()
         statusNote = String(
-            format: "零下软件压暗：内屏 %.0f%% → 外屏 %d%%",
+            format: L10n.text("零下软件压暗：内屏 %.0f%% → 外屏 %d%%"),
             effectiveBuiltInBrightness * 100,
             unifiedExternalBrightness
         )
@@ -522,8 +526,8 @@ public final class SyncEngine {
             }
             presentDualScreenOSD()
             statusNote = virtualSubZeroBuiltIn == 0
-                ? "已退出零下软件压暗"
-                : String(format: "零下软件压暗：内屏 %.0f%% → 外屏 %d%%", effectiveBuiltInBrightness * 100, unifiedExternalBrightness)
+                ? L10n.text("已退出零下软件压暗")
+                : String(format: L10n.text("零下软件压暗：内屏 %.0f%% → 外屏 %d%%"), effectiveBuiltInBrightness * 100, unifiedExternalBrightness)
         } else if unifiedExternalBrightness < 0 {
             let nextExt = min(0, unifiedExternalBrightness + subZeroStepPercent)
             setManualUnifiedBrightness(nextExt)
@@ -554,7 +558,7 @@ public final class SyncEngine {
         guard connectedDisplay != nil else { return }
         ddcController.setInputSource(Int(option.rawValue)) { [weak self] ok, _ in
             Task { @MainActor [weak self] in
-                self?.statusNote = ok ? "已请求切换输入源：\(option.displayName)" : "输入源切换指令发送失败"
+                self?.statusNote = ok ? L10n.interpolate("已请求切换输入源：{0}", option.displayName) : L10n.text("输入源切换指令发送失败")
             }
         }
     }
@@ -567,7 +571,7 @@ public final class SyncEngine {
 
     public func resetColorGainToDefault() {
         setColorGain(HardwareColorGain(red: 50, green: 50, blue: 50))
-        statusNote = "已发送显示器硬件 RGB 增益复位（50/50/50）"
+        statusNote = L10n.text("已发送显示器硬件 RGB 增益复位（50/50/50）")
     }
 
     // MARK: - 校准曲线操作
@@ -592,7 +596,7 @@ public final class SyncEngine {
         hasManualPreviewAdjustment = false
         manualPreviewBuiltInAnchor = nil
         statusNote = String(
-            format: "已记录校准点：内屏 %.0f%% → 外屏 %d%%",
+            format: L10n.text("已记录校准点：内屏 %.0f%% → 外屏 %d%%"),
             currentBuiltIn * 100,
             currentExt
         )
@@ -612,7 +616,7 @@ public final class SyncEngine {
     public func applyCurvePreset(_ preset: CalibrationCurvePreset) {
         calibrationStore.applyCurvePreset(preset)
         hasManualPreviewAdjustment = false
-        statusNote = "已应用映射曲线：\(preset.displayName)"
+        statusNote = L10n.interpolate("已应用映射曲线：{0}", preset.displayName)
         if syncMode == .synced {
             syncCurrentBrightnessToExternal(force: true)
         }
@@ -628,7 +632,7 @@ public final class SyncEngine {
     public func resetCalibrationToDefault() {
         calibrationStore.resetToDefault()
         hasManualPreviewAdjustment = false
-        statusNote = "已重置为默认线性映射"
+        statusNote = L10n.text("已重置为默认线性映射")
         if syncMode == .synced {
             syncCurrentBrightnessToExternal(force: true)
         }
@@ -642,7 +646,7 @@ public final class SyncEngine {
         let extClamped = externalPercent.clamped(to: CalibrationPoint.minExternal...CalibrationPoint.maxExternal)
         calibrationStore.addOrUpdatePoint(builtInBrightness: builtInFloat, externalBrightness: extClamped)
         hasManualPreviewAdjustment = false
-        statusNote = "已写入校准点：内屏 \(builtInPercent)% → 外屏 \(extClamped)%"
+        statusNote = L10n.interpolate("已写入校准点：内屏 {0}% → 外屏 {1}%", builtInPercent, extClamped)
         if syncMode == .synced {
             syncCurrentBrightnessToExternal(force: true)
         }
@@ -675,7 +679,7 @@ public final class SyncEngine {
         next.showBrightnessInMenuBarIcon = preservedShowIcon
         next.showCompactFooterStatus = preservedFooter
         menuBarConfiguration = next
-        statusNote = "已切换状态栏布局：\(preset.displayName)"
+        statusNote = L10n.interpolate("已切换状态栏布局：{0}", preset.displayName)
     }
 
     // MARK: - 配置显式保存、JSON 导出导入与重置
@@ -705,7 +709,7 @@ public final class SyncEngine {
         lastSavedConfigDate = now
         userDefaults.set(now.timeIntervalSince1970, forKey: Self.lastSavedConfigDateKey)
         userDefaults.synchronize()
-        statusNote = "已保存全部配置与校准数据（\(calibrationStore.points.count) 个锚点，\(presetStore.presets.count) 个预设）"
+        statusNote = L10n.interpolate("已保存全部配置与校准数据（{0} 个锚点，{1} 个预设）", calibrationStore.points.count, presetStore.presets.count)
     }
 
     public func createConfigSnapshot() -> LuxLinkConfigSnapshot {
@@ -768,7 +772,7 @@ public final class SyncEngine {
 
         syncMode = snapshot.syncMode
         saveAllConfiguration()
-        statusNote = "已导入配置方案，包含 \(calibrationStore.points.count) 个校准点"
+        statusNote = L10n.interpolate("已导入配置方案，包含 {0} 个校准点", calibrationStore.points.count)
     }
 
     public func importConfigJSON(_ data: Data) throws {
@@ -807,7 +811,7 @@ public final class SyncEngine {
 
         syncMode = .synced
         saveAllConfiguration()
-        statusNote = "已恢复出厂默认参数与状态栏简洁布局"
+        statusNote = L10n.text("已恢复出厂默认参数与状态栏简洁布局")
     }
 
     // MARK: - 预设管理（Presets）
@@ -842,7 +846,7 @@ public final class SyncEngine {
                 ddcController.setVolume(preset.volume)
             }
         }
-        statusNote = "已应用预设：\(preset.name)"
+        statusNote = L10n.interpolate("已应用预设：{0}", preset.displayName)
     }
 
     public func saveCurrentAsPreset(name: String) {
@@ -860,7 +864,7 @@ public final class SyncEngine {
             nightModeWarmth: nightModeWarmth
         )
         presetStore.savePreset(preset)
-        statusNote = "已保存预设：\(trimmed)"
+        statusNote = L10n.interpolate("已保存预设：{0}", trimmed)
     }
 
     public func deletePreset(id: UUID) {
@@ -919,7 +923,7 @@ public final class SyncEngine {
                 }
             }
             presentDualScreenOSD()
-            statusNote = "已关闭补光灯并恢复原亮度"
+            statusNote = L10n.text("已关闭补光灯并恢复原亮度")
         } else {
             facelightSnapshot = (syncMode, unifiedExternalBrightness, subZeroDimming, isNightModeEnabled)
             isFacelightActive = true
@@ -929,7 +933,7 @@ public final class SyncEngine {
             shouldShowOSDOnCurrentRamp = true
             animateUnifiedExternalBrightness(to: 100, forceWrite: true)
             presentDualScreenOSD()
-            statusNote = "补光灯已开启（100% 亮白）"
+            statusNote = L10n.text("补光灯已开启（100% 亮白）")
         }
     }
 
@@ -951,17 +955,17 @@ public final class SyncEngine {
             return
         case .externalOnly:
             targets = allItems.filter { !$0.isBuiltIn }.map(\.id)
-            title = "外接屏软件息屏"
+            title = L10n.text("外接屏软件息屏")
         case .builtInOnly:
             targets = allItems.filter(\.isBuiltIn).map(\.id)
-            title = "内置屏软件息屏"
+            title = L10n.text("内置屏软件息屏")
         case .cleaningAll:
             targets = allItems.map(\.id)
-            title = "屏幕清洁模式"
+            title = L10n.text("屏幕清洁模式")
         }
 
         guard !targets.isEmpty else {
-            statusNote = "未找到可遮罩的目标屏幕"
+            statusNote = L10n.text("未找到可遮罩的目标屏幕")
             return
         }
 
@@ -976,16 +980,16 @@ public final class SyncEngine {
     public func applyDisplayMode(_ option: DisplayModeOption, for displayID: CGDirectDisplayID) {
         if DisplayTopologyService.applyMode(option, to: displayID) {
             topologyItems = DisplayTopologyService.snapshot()
-            statusNote = "已切换显示模式：\(option.label)"
+            statusNote = L10n.interpolate("已切换显示模式：{0}", option.label)
         } else {
-            statusNote = "切换显示模式失败"
+            statusNote = L10n.text("切换显示模式失败")
         }
     }
 
     public func setMainDisplay(_ displayID: CGDirectDisplayID) {
         if DisplayTopologyService.setMainDisplay(displayID) {
             topologyItems = DisplayTopologyService.snapshot()
-            statusNote = "已更新主显示器"
+            statusNote = L10n.text("已更新主显示器")
         }
     }
 
@@ -995,7 +999,7 @@ public final class SyncEngine {
             return
         }
         if DisplayTopologyService.setMirroring(enabled: enabled, externalID: extID, builtInID: builtInID) {
-            scheduleReconnect(delay: 1.0, reason: enabled ? "已切换为镜像显示" : "已切换为扩展显示")
+            scheduleReconnect(delay: 1.0, reason: enabled ? L10n.text("已切换为镜像显示") : L10n.text("已切换为扩展显示"))
         }
     }
 
@@ -1009,10 +1013,10 @@ public final class SyncEngine {
                 try SMAppService.mainApp.unregister()
             }
             isLaunchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
-            statusNote = enabled ? "已开启开机自启动" : "已关闭开机自启动"
+            statusNote = enabled ? L10n.text("已开启开机自启动") : L10n.text("已关闭开机自启动")
         } catch {
             isLaunchAtLoginEnabled = (SMAppService.mainApp.status == .enabled)
-            statusNote = "开机自启动设置失败：\(error.localizedDescription)"
+            statusNote = L10n.interpolate("开机自启动设置失败：{0}", error.localizedDescription)
         }
     }
 
@@ -1283,7 +1287,7 @@ public final class SyncEngine {
             return
         }
         lastErrorReconnectTime = now
-        scheduleReconnect(delay: 1.5, reason: "DDC 通信中断，正在尝试重连")
+        scheduleReconnect(delay: 1.5, reason: L10n.text("DDC 通信中断，正在尝试重连"))
     }
 
     private func registerSystemObservers() {
@@ -1295,7 +1299,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = false
-                self?.scheduleReconnect(delay: 1.5, reason: "系统休眠唤醒，正在重建外接屏连接")
+                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("系统休眠唤醒，正在重建外接屏连接"))
             }
         }
         let screensWakeObserver = workspaceCenter.addObserver(
@@ -1305,7 +1309,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = false
-                self?.scheduleReconnect(delay: 1.5, reason: "屏幕唤醒，正在重建外接屏连接")
+                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("屏幕唤醒，正在重建外接屏连接"))
             }
         }
         let screensSleepObserver = workspaceCenter.addObserver(
@@ -1316,7 +1320,7 @@ public final class SyncEngine {
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = true
                 self?.reconnectWorkItem?.cancel()
-                self?.statusNote = "显示器已休眠，暂停同步"
+                self?.statusNote = L10n.text("显示器已休眠，暂停同步")
             }
         }
 
@@ -1389,7 +1393,9 @@ public final class SyncEngine {
                 syncMode = mode
             }
         case "preset":
-            if let name = value, let preset = presetStore.presets.first(where: { $0.name == name }) {
+            if let name = value,
+               let preset = presetStore.presets.first(where: { $0.name == name })
+                   ?? presetStore.presets.first(where: { $0.displayName == name }) {
                 applyPreset(preset)
             }
         case "facelight":
@@ -1455,7 +1461,7 @@ private func displayReconfigCallback(
 
     let engine = Unmanaged<SyncEngine>.fromOpaque(userInfo).takeUnretainedValue()
     Task { @MainActor in
-        engine.scheduleReconnect(delay: 1.5, reason: "显示器热插拔或拓扑变化，正在重建连接")
+        engine.scheduleReconnect(delay: 1.5, reason: L10n.text("显示器热插拔或拓扑变化，正在重建连接"))
     }
 }
 

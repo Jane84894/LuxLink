@@ -39,7 +39,7 @@ private struct ModePickerWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Picker("同步模式", selection: $engine.syncMode) {
+            Picker(L10n.text("同步模式"), selection: $engine.syncMode) {
                 ForEach(SyncMode.allCases) { mode in
                     Text(mode.displayName).tag(mode)
                 }
@@ -71,11 +71,11 @@ private struct BuiltInBrightnessWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                Label("内置屏幕", systemImage: "laptopcomputer")
+                Label(L10n.text("内置屏幕"), systemImage: "laptopcomputer")
                     .font(.caption.weight(.semibold))
 
                 if engine.virtualSubZeroBuiltIn < 0 {
-                    Text("零下压暗")
+                    Text(L10n.text("零下压暗"))
                         .font(.caption2)
                         .foregroundStyle(.purple)
                         .padding(.horizontal, 5)
@@ -94,7 +94,7 @@ private struct BuiltInBrightnessWidget: View {
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
-                .help("到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）")
+                .help(L10n.text("到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）"))
 
                 Button {
                     engine.stepBrightnessUp()
@@ -106,7 +106,7 @@ private struct BuiltInBrightnessWidget: View {
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
                 .disabled(engine.virtualSubZeroBuiltIn >= 0 && engine.unifiedExternalBrightness >= 0)
-                .help("从零下软件压暗逐步恢复（快捷键：⌥F2 / ⌃⌥↑）")
+                .help(L10n.text("从零下软件压暗逐步恢复（快捷键：⌥F2 / ⌃⌥↑）"))
 
                 Text(String(format: "%.0f%%", engine.effectiveBuiltInBrightness * 100))
                     .font(.caption.monospacedDigit().weight(.semibold))
@@ -136,7 +136,7 @@ private struct ExternalBrightnessWidget: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Label(
-                    engine.connectedDisplay?.name ?? "外接屏幕",
+                    engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"),
                     systemImage: engine.unifiedExternalBrightness < 0 ? "moon.zzz.fill" : "sun.max.fill"
                 )
                 .font(.caption.weight(.semibold))
@@ -145,7 +145,7 @@ private struct ExternalBrightnessWidget: View {
                 Spacer()
 
                 if engine.isDraggingExternalSlider || engine.hasManualPreviewAdjustment {
-                    Text("微调中")
+                    Text(L10n.text("微调中"))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                         .padding(.horizontal, 5)
@@ -173,18 +173,18 @@ private struct ExternalBrightnessWidget: View {
             .disabled(engine.connectedDisplay == nil && engine.unifiedExternalBrightness >= 0)
 
             HStack(spacing: 6) {
-                Text("硬件 \(engine.externalBrightness)% · 压暗 \(engine.subZeroDimming)%")
+                Text(L10n.interpolate("硬件 {0}% · 压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("校准点 +") {
+                Button(L10n.text("校准点 +")) {
                     engine.recordCurrentCalibrationPoint()
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.mini)
 
                 if engine.hasManualPreviewAdjustment && engine.syncMode != .manual {
-                    Button("恢复") {
+                    Button(L10n.text("恢复")) {
                         engine.resumeAutoSyncFromPreview()
                     }
                     .buttonStyle(.bordered)
@@ -206,7 +206,7 @@ private struct QuickActionsWidget: View {
                 engine.toggleFacelight()
             } label: {
                 Label(
-                    engine.isFacelightActive ? "关补光" : "补光灯",
+                    engine.isFacelightActive ? L10n.text("关补光") : L10n.text("补光灯"),
                     systemImage: engine.isFacelightActive ? "flashlight.on.fill" : "flashlight.off.fill"
                 )
                 .font(.caption)
@@ -219,7 +219,7 @@ private struct QuickActionsWidget: View {
             Button {
                 engine.setBlackOutMode(.externalOnly)
             } label: {
-                Label("外接息屏", systemImage: "rectangle.on.rectangle.slash")
+                Label(L10n.text("外接息屏"), systemImage: "rectangle.on.rectangle.slash")
                     .font(.caption)
                     .frame(maxWidth: .infinity)
             }
@@ -230,7 +230,7 @@ private struct QuickActionsWidget: View {
             Button {
                 engine.setBlackOutMode(.cleaningAll)
             } label: {
-                Label("清洁黑屏", systemImage: "sparkles")
+                Label(L10n.text("清洁黑屏"), systemImage: "sparkles")
                     .font(.caption)
                     .frame(maxWidth: .infinity)
             }
@@ -246,9 +246,9 @@ private struct ContrastWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("对比度", systemImage: "circle.lefthalf.filled")
+                Label(L10n.text("对比度"), systemImage: "circle.lefthalf.filled")
                     .font(.caption.weight(.medium))
-                Toggle("联动", isOn: $engine.linkContrastToBrightness)
+                Toggle(L10n.text("联动"), isOn: $engine.linkContrastToBrightness)
                     .toggleStyle(.checkbox)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -279,7 +279,7 @@ private struct VolumeWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("显示器音量", systemImage: "speaker.wave.2")
+                Label(L10n.text("显示器音量"), systemImage: "speaker.wave.2")
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text("\(engine.externalVolume)%")
@@ -308,7 +308,7 @@ private struct NightModeWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Label("夜间护眼暖色", systemImage: "eye")
+                Label(L10n.text("夜间护眼暖色"), systemImage: "eye")
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text("\(engine.nightModeWarmth)%")
@@ -342,12 +342,12 @@ private struct PresetsCompactWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label("场景预设", systemImage: "wand.and.stars")
+            Label(L10n.text("场景预设"), systemImage: "wand.and.stars")
                 .font(.caption.weight(.medium))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(engine.presetStore.presets) { preset in
-                        Button(preset.name) {
+                        Button(preset.displayName) {
                             engine.applyPreset(preset)
                         }
                         .font(.caption2)
@@ -368,7 +368,7 @@ private struct InputSourceCompactWidget: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Label("输入源", systemImage: "cable.connector")
+                Label(L10n.text("输入源"), systemImage: "cable.connector")
                     .font(.caption.weight(.medium))
                 Spacer()
                 Text(InputSourceOption.label(for: engine.externalInputSource))
@@ -401,24 +401,24 @@ private struct MiniCurveWidget: View {
         let samples = engine.calibrationStore.sampledCurvePoints(steps: 44, from: CalibrationPoint.minBuiltIn)
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("映射曲线", systemImage: "chart.xyaxis.line")
+                Label(L10n.text("映射曲线"), systemImage: "chart.xyaxis.line")
                     .font(.caption.weight(.medium))
                 Spacer()
-                Text("\(engine.calibrationStore.curveMode.displayName) · \(engine.calibrationStore.points.count)点")
+                Text(L10n.interpolate("{0} · {1}点", engine.calibrationStore.curveMode.displayName, engine.calibrationStore.points.count))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
             Chart {
                 ForEach(samples) { pt in
                     LineMark(
-                        x: .value("内屏", pt.x),
-                        y: .value("外屏", pt.y)
+                        x: .value(L10n.text("内屏"), pt.x),
+                        y: .value(L10n.text("外屏"), pt.y)
                     )
                     .foregroundStyle(Color.accentColor)
                 }
                 PointMark(
-                    x: .value("当前内屏", Double(engine.effectiveBuiltInBrightness * 100)),
-                    y: .value("当前外屏", Double(engine.unifiedExternalBrightness))
+                    x: .value(L10n.text("当前内屏"), Double(engine.effectiveBuiltInBrightness * 100)),
+                    y: .value(L10n.text("当前外屏"), Double(engine.unifiedExternalBrightness))
                 )
                 .foregroundStyle(.orange)
                 .symbolSize(42)

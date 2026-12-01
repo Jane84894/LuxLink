@@ -437,7 +437,7 @@ public final class DDCController: @unchecked Sendable {
             let resolvedName = edidName
                 ?? findExternalProductNameInIORegistry()
                 ?? fallbackDisplayName
-                ?? "外接显示器"
+                ?? ExternalDisplayInfo.unnamedDisplay
 
             return ServiceDiscoveryResult(
                 service: service,

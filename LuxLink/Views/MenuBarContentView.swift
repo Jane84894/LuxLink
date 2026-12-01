@@ -59,7 +59,7 @@ struct MenuBarContentView: View {
                     Circle()
                         .fill(engine.connectedDisplay != nil ? Color.green : Color.orange)
                         .frame(width: 6, height: 6)
-                    Text(engine.connectedDisplay.map { "已连接：\($0.name)" } ?? "未检测到外接显示器")
+                    Text(engine.connectedDisplay.map { L10n.interpolate("已连接：{0}", $0.displayName) } ?? L10n.text("未检测到外接显示器"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -71,12 +71,12 @@ struct MenuBarContentView: View {
             Button {
                 onOpenMainSettings()
             } label: {
-                Label("主设置", systemImage: "gearshape.fill")
+                Label(L10n.text("主设置"), systemImage: "gearshape.fill")
                     .font(.caption.weight(.medium))
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help("打开详细主设置（保存配置、底层参数、校准曲线与状态栏组件自定义）")
+            .help(L10n.text("打开详细主设置（保存配置、底层参数、校准曲线与状态栏组件自定义）"))
 
             Button {
                 engine.refreshConnectionNow()
@@ -86,7 +86,7 @@ struct MenuBarContentView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help("重新扫描外接显示器 DDC/CI")
+            .help(L10n.text("重新扫描外接显示器 DDC/CI"))
 
             Toggle("", isOn: Binding(
                 get: { engine.isSyncEnabled },
@@ -95,16 +95,16 @@ struct MenuBarContentView: View {
             .labelsHidden()
             .toggleStyle(.switch)
             .controlSize(.small)
-            .help("开启或暂停自动双屏同步")
+            .help(L10n.text("开启或暂停自动双屏同步"))
         }
     }
 
     private var emptyComponentsNotice: some View {
         VStack(spacing: 8) {
-            Text("当前状态栏卡片已全部隐藏")
+            Text(L10n.text("当前状态栏卡片已全部隐藏"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Button("在主设置中启用状态栏组件") {
+            Button(L10n.text("在主设置中启用状态栏组件")) {
                 onOpenMainSettings()
             }
             .buttonStyle(.borderedProminent)
@@ -132,7 +132,7 @@ struct MenuBarContentView: View {
 
             HStack(spacing: 8) {
                 Toggle(
-                    "开机自启",
+                    L10n.text("开机自启"),
                     isOn: Binding(
                         get: { engine.isLaunchAtLoginEnabled },
                         set: { engine.setLaunchAtLogin($0) }
@@ -143,13 +143,13 @@ struct MenuBarContentView: View {
 
                 Spacer()
 
-                Button("保存配置") {
+                Button(L10n.text("保存配置")) {
                     engine.saveAllConfiguration()
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.mini)
 
-                Button("退出") {
+                Button(L10n.text("退出")) {
                     engine.cleanupBeforeTerminate()
                     NSApplication.shared.terminate(nil)
                 }

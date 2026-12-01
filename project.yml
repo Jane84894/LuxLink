@@ -1,6 +1,7 @@
 name: LuxLink
 options:
   bundleIdPrefix: com.local
+  developmentLanguage: en
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -27,6 +28,8 @@ targets:
       - path: LuxLink/Models
       - path: LuxLink/Services
       - path: LuxLink/Views
+      - path: LuxLink/Resources
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: LuxLink

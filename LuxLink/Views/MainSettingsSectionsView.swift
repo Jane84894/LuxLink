@@ -9,8 +9,8 @@ struct SyncParametersSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsCard(title: "工作模式与双屏联动", systemImage: "sun.max.fill") {
-                Picker("同步模式", selection: $engine.syncMode) {
+            SettingsCard(title: L10n.text("工作模式与双屏联动"), systemImage: "sun.max.fill") {
+                Picker(L10n.text("同步模式"), selection: $engine.syncMode) {
                     ForEach(SyncMode.allCases) { mode in
                         Text(mode.displayName).tag(mode)
                     }
@@ -24,7 +24,7 @@ struct SyncParametersSettingsSection: View {
                 Divider()
 
                 HStack {
-                    Text("内置屏当前等效亮度")
+                    Text(L10n.text("内置屏当前等效亮度"))
                         .font(.subheadline)
                     Spacer()
                     Button {
@@ -52,7 +52,7 @@ struct SyncParametersSettingsSection: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("外接屏目标综合亮度（-85% 软件压暗 ~ 100% 硬件背光）")
+                        Text(L10n.text("外接屏目标综合亮度（-85% 软件压暗 ~ 100% 硬件背光）"))
                             .font(.subheadline)
                         Spacer()
                         Text("\(engine.unifiedExternalBrightness)%")
@@ -72,11 +72,11 @@ struct SyncParametersSettingsSection: View {
                     .tint(engine.unifiedExternalBrightness < 0 ? .purple : .accentColor)
 
                     HStack {
-                        Text("硬件背光 \(engine.externalBrightness)% · 软件压暗 \(engine.subZeroDimming)%")
+                        Text(L10n.interpolate("硬件背光 {0}% · 软件压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("记录为当前曲线校准点") {
+                        Button(L10n.text("记录为当前曲线校准点")) {
                             engine.recordCurrentCalibrationPoint()
                         }
                         .buttonStyle(.borderedProminent)
@@ -85,13 +85,13 @@ struct SyncParametersSettingsSection: View {
                 }
             }
 
-            SettingsCard(title: "过渡缓冲与平滑参数", systemImage: "waveform.path.ecg") {
+            SettingsCard(title: L10n.text("过渡缓冲与平滑参数"), systemImage: "waveform.path.ecg") {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("响应速度")
+                        Text(L10n.text("响应速度"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Picker("响应速度", selection: $engine.transitionSpeed) {
+                        Picker(L10n.text("响应速度"), selection: $engine.transitionSpeed) {
                             ForEach(TransitionSpeed.allCases) { speed in
                                 Text(speed.displayName).tag(speed)
                             }
@@ -101,10 +101,10 @@ struct SyncParametersSettingsSection: View {
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("缓动曲线")
+                        Text(L10n.text("缓动曲线"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Picker("缓动曲线", selection: $engine.transitionEasing) {
+                        Picker(L10n.text("缓动曲线"), selection: $engine.transitionEasing) {
                             ForEach(TransitionEasing.allCases) { easing in
                                 Text(easing.displayName).tag(easing)
                             }
@@ -118,10 +118,10 @@ struct SyncParametersSettingsSection: View {
                 }
             }
 
-            SettingsCard(title: "轮询、DDC 通信与零下步进详细参数", systemImage: "cpu") {
+            SettingsCard(title: L10n.text("轮询、DDC 通信与零下步进详细参数"), systemImage: "cpu") {
                 ParameterSliderRow(
-                    title: "内置屏亮度轮询间隔",
-                    subtitle: "越短跟随 F1/F2 越跟手，默认 150 ms",
+                    title: L10n.text("内置屏亮度轮询间隔"),
+                    subtitle: L10n.text("越短跟随 F1/F2 越跟手，默认 150 ms"),
                     valueText: "\(engine.pollingIntervalMs) ms",
                     value: Binding(
                         get: { Double(engine.pollingIntervalMs) },
@@ -134,8 +134,8 @@ struct SyncParametersSettingsSection: View {
                 Divider()
 
                 ParameterSliderRow(
-                    title: "DDC/CI I2C 写入节流间隔",
-                    subtitle: "串行队列防闪烁最小写周期（安全下限 80 ms）",
+                    title: L10n.text("DDC/CI I2C 写入节流间隔"),
+                    subtitle: L10n.text("串行队列防闪烁最小写周期（安全下限 80 ms）"),
                     valueText: "\(engine.ddcWriteIntervalMs) ms",
                     value: Binding(
                         get: { Double(engine.ddcWriteIntervalMs) },
@@ -148,8 +148,8 @@ struct SyncParametersSettingsSection: View {
                 Divider()
 
                 ParameterSliderRow(
-                    title: "零下软件压暗单步步幅",
-                    subtitle: "0% 以下每次按降低/升高键（⌥F1/⌥F2、⌃⌥↓/↑）变化的百分比",
+                    title: L10n.text("零下软件压暗单步步幅"),
+                    subtitle: L10n.text("0% 以下每次按降低/升高键（⌥F1/⌥F2、⌃⌥↓/↑）变化的百分比"),
                     valueText: "\(engine.subZeroStepPercent)%",
                     value: Binding(
                         get: { Double(engine.subZeroStepPercent) },
@@ -160,17 +160,17 @@ struct SyncParametersSettingsSection: View {
                 )
             }
 
-            SettingsCard(title: "双屏顶部亮度提示条（OSD）", systemImage: "macwindow.on.rectangle") {
-                Toggle("调节亮度时同时在内置屏与外接屏顶部显示亮度提示条", isOn: $engine.isDualScreenOSDEnabled)
+            SettingsCard(title: L10n.text("双屏顶部亮度提示条（OSD）"), systemImage: "macwindow.on.rectangle") {
+                Toggle(L10n.text("调节亮度时同时在内置屏与外接屏顶部显示亮度提示条"), isOn: $engine.isDualScreenOSDEnabled)
                     .toggleStyle(.switch)
 
-                Toggle("软件 OSD 显示时自动淡出经典系统亮度 OSD", isOn: $engine.suppressSystemOSDWhenActive)
+                Toggle(L10n.text("软件 OSD 显示时自动淡出经典系统亮度 OSD"), isOn: $engine.suppressSystemOSDWhenActive)
                     .toggleStyle(.switch)
                     .disabled(!engine.isDualScreenOSDEnabled)
 
                 ParameterSliderRow(
-                    title: "提示条自动隐藏停留时长",
-                    subtitle: "停止调节后保留展示的秒数",
+                    title: L10n.text("提示条自动隐藏停留时长"),
+                    subtitle: L10n.text("停止调节后保留展示的秒数"),
                     valueText: String(format: "%.2f s", engine.osdHideDelaySeconds),
                     value: $engine.osdHideDelaySeconds,
                     range: 0.8...4.0,
@@ -179,11 +179,11 @@ struct SyncParametersSettingsSection: View {
                 .disabled(!engine.isDualScreenOSDEnabled)
 
                 HStack(alignment: .top) {
-                    Text("提示：使用 LuxLink 滑块、⌥F1/⌥F2 或命令行时不会触发系统 OSD；macOS 14/15 会自动淡出系统 OSDUIHelper；macOS 26/27 物理 F1/F2 键由系统进程直接接管绘制，因本软件坚持零辅助功能权限原则不使用 CGEventTap 拦截物理按键，按原生 F1/F2 时系统原生条仍可能并行显示。")
+                    Text(L10n.text("提示：使用 LuxLink 滑块、⌥F1/⌥F2 或命令行时不会触发系统 OSD；macOS 14/15 会自动淡出系统 OSDUIHelper；macOS 26/27 物理 F1/F2 键由系统进程直接接管绘制，因本软件坚持零辅助功能权限原则不使用 CGEventTap 拦截物理按键，按原生 F1/F2 时系统原生条仍可能并行显示。"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Button("预览双屏提示条") {
+                    Button(L10n.text("预览双屏提示条")) {
                         engine.previewDualScreenOSD()
                     }
                     .buttonStyle(.bordered)
@@ -201,7 +201,7 @@ struct MenuBarLayoutSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsCard(title: "状态栏快速布局模板", systemImage: "menubar.rectangle") {
+            SettingsCard(title: L10n.text("状态栏快速布局模板"), systemImage: "menubar.rectangle") {
                 HStack(spacing: 8) {
                     ForEach(MenuBarLayoutPreset.allCases) { preset in
                         Button {
@@ -225,12 +225,12 @@ struct MenuBarLayoutSettingsSection: View {
 
                 Divider()
 
-                Toggle("状态栏图标旁同时显示外接亮度数字", isOn: $engine.menuBarConfiguration.showBrightnessInMenuBarIcon)
-                Toggle("在状态栏底部显示简明操作反馈信息", isOn: $engine.menuBarConfiguration.showCompactFooterStatus)
+                Toggle(L10n.text("状态栏图标旁同时显示外接亮度数字"), isOn: $engine.menuBarConfiguration.showBrightnessInMenuBarIcon)
+                Toggle(L10n.text("在状态栏底部显示简明操作反馈信息"), isOn: $engine.menuBarConfiguration.showCompactFooterStatus)
             }
 
-            SettingsCard(title: "状态栏弹出卡片组件管理与排序", systemImage: "list.bullet.indent") {
-                Text("通过开关决定点击菜单栏图标时显示的模块，使用右侧箭头自由调整显示顺序（未勾选的模块仍可在主设置中完整使用）。")
+            SettingsCard(title: L10n.text("状态栏弹出卡片组件管理与排序"), systemImage: "list.bullet.indent") {
+                Text(L10n.text("通过开关决定点击菜单栏图标时显示的模块，使用右侧箭头自由调整显示顺序（未勾选的模块仍可在主设置中完整使用）。"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -293,10 +293,10 @@ struct MenuBarLayoutSettingsSection: View {
 
                 let visibleTitles = engine.menuBarConfiguration.components.filter(\.isVisible).map(\.id.title)
                 HStack(spacing: 6) {
-                    Text("当前状态栏呈现顺序：")
+                    Text(L10n.text("当前状态栏呈现顺序："))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
-                    Text(visibleTitles.isEmpty ? "无启用组件" : visibleTitles.joined(separator: "  →  "))
+                    Text(visibleTitles.isEmpty ? L10n.text("无启用组件") : visibleTitles.joined(separator: "  →  "))
                         .font(.caption)
                         .foregroundStyle(visibleTitles.isEmpty ? .orange : .primary)
                 }
@@ -315,7 +315,7 @@ struct CalibrationSettingsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsCard(title: "双屏亮度映射曲线与锚点列表", systemImage: "chart.xyaxis.line") {
+            SettingsCard(title: L10n.text("双屏亮度映射曲线与锚点列表"), systemImage: "chart.xyaxis.line") {
                 CalibrationCurveView(
                     points: engine.calibrationStore.points,
                     sampledCurve: engine.calibrationStore.sampledCurvePoints(
@@ -332,10 +332,10 @@ struct CalibrationSettingsSection: View {
                 )
             }
 
-            SettingsCard(title: "精准写入自定义校准锚点（支持 -85% ~ 100%）", systemImage: "plus.viewfinder") {
+            SettingsCard(title: L10n.text("精准写入自定义校准锚点（支持 -85% ~ 100%）"), systemImage: "plus.viewfinder") {
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("内置屏参考亮度：\(customBuiltInPercent)%")
+                        Text(L10n.interpolate("内置屏参考亮度：{0}%", customBuiltInPercent))
                             .font(.caption.monospacedDigit())
                         Stepper(value: $customBuiltInPercent, in: -85...100, step: 5) {
                             Slider(
@@ -350,7 +350,7 @@ struct CalibrationSettingsSection: View {
                     }
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("外接屏目标亮度：\(customExternalPercent)%")
+                        Text(L10n.interpolate("外接屏目标亮度：{0}%", customExternalPercent))
                             .font(.caption.monospacedDigit())
                         Stepper(value: $customExternalPercent, in: -85...100, step: 5) {
                             Slider(
@@ -366,7 +366,7 @@ struct CalibrationSettingsSection: View {
                 }
 
                 HStack {
-                    Button("按上方数值写入锚点") {
+                    Button(L10n.text("按上方数值写入锚点")) {
                         engine.addCustomCalibrationPoint(
                             builtInPercent: customBuiltInPercent,
                             externalPercent: customExternalPercent
@@ -375,7 +375,7 @@ struct CalibrationSettingsSection: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
 
-                    Button("按当前实时双屏亮度记录") {
+                    Button(L10n.text("按当前实时双屏亮度记录")) {
                         engine.recordCurrentCalibrationPoint()
                     }
                     .buttonStyle(.bordered)
@@ -392,32 +392,42 @@ struct CalibrationSettingsSection: View {
 
 struct ConfigAndSystemSettingsSection: View {
     @Bindable var engine: SyncEngine
+    @Binding var language: AppLanguage
     @State private var showResetConfirmation = false
     @State private var importExportFeedback: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SettingsCard(title: "保存、备份与导入配置文件", systemImage: "externaldrive.badge.checkmark") {
+            SettingsCard(title: L10n.text("语言"), systemImage: "globe") {
+                Picker(L10n.text("界面语言"), selection: $language) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.displayName).tag(option)
+                    }
+                }
+                .pickerStyle(.menu)
+            }
+
+            SettingsCard(title: L10n.text("保存、备份与导入配置文件"), systemImage: "externaldrive.badge.checkmark") {
                 HStack(spacing: 10) {
                     Button {
                         engine.saveAllConfiguration()
-                        importExportFeedback = "已将当前全部设置、\(engine.calibrationStore.points.count) 个校准锚点与 \(engine.presetStore.presets.count) 个预设保存到本地存储。"
+                        importExportFeedback = L10n.interpolate("已将当前全部设置、{0} 个校准锚点与 {1} 个预设保存到本地存储。", engine.calibrationStore.points.count, engine.presetStore.presets.count)
                     } label: {
-                        Label("立即保存全部配置", systemImage: "checkmark.circle.fill")
+                        Label(L10n.text("立即保存全部配置"), systemImage: "checkmark.circle.fill")
                     }
                     .buttonStyle(.borderedProminent)
 
                     Button {
                         exportConfigFile()
                     } label: {
-                        Label("导出配置文件 (.json)...", systemImage: "square.and.arrow.up")
+                        Label(L10n.text("导出配置文件 (.json)..."), systemImage: "square.and.arrow.up")
                     }
                     .buttonStyle(.bordered)
 
                     Button {
                         importConfigFile()
                     } label: {
-                        Label("从文件导入配置...", systemImage: "square.and.arrow.down")
+                        Label(L10n.text("从文件导入配置..."), systemImage: "square.and.arrow.down")
                     }
                     .buttonStyle(.bordered)
 
@@ -426,13 +436,16 @@ struct ConfigAndSystemSettingsSection: View {
                     Button(role: .destructive) {
                         showResetConfirmation = true
                     } label: {
-                        Label("恢复默认设置", systemImage: "arrow.counterclockwise")
+                        Label(L10n.text("恢复默认设置"), systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(.bordered)
                 }
 
                 if let savedDate = engine.lastSavedConfigDate {
-                    Text("最近一次显式保存：\(savedDate.formatted(date: .abbreviated, time: .standard))")
+                    let time = savedDate.formatted(
+                        .dateTime.year().month().day().hour().minute().second().locale(L10n.currentLanguage.locale)
+                    )
+                    Text(L10n.interpolate("最近一次显式保存：{0}", time))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -443,19 +456,19 @@ struct ConfigAndSystemSettingsSection: View {
                         .foregroundStyle(Color.accentColor)
                 }
             }
-            .alert("确认恢复全部默认设置？", isPresented: $showResetConfirmation) {
-                Button("取消", role: .cancel) {}
-                Button("恢复默认", role: .destructive) {
+            .alert(L10n.text("确认恢复全部默认设置？"), isPresented: $showResetConfirmation) {
+                Button(L10n.text("取消"), role: .cancel) {}
+                Button(L10n.text("恢复默认"), role: .destructive) {
                     engine.resetAllSettingsToDefaults()
-                    importExportFeedback = "已重置为默认配置。"
+                    importExportFeedback = L10n.text("已重置为默认配置。")
                 }
             } message: {
-                Text("将清空自定义校准曲线、自定义场景预设、状态栏布局与高级参数，恢复为出厂默认值（建议先导出 .json 备份）。")
+                Text(L10n.text("将清空自定义校准曲线、自定义场景预设、状态栏布局与高级参数，恢复为出厂默认值（建议先导出 .json 备份）。"))
             }
 
-            SettingsCard(title: "系统启动、快捷键与硬件状态诊断", systemImage: "stethoscope") {
+            SettingsCard(title: L10n.text("系统启动、快捷键与硬件状态诊断"), systemImage: "stethoscope") {
                 Toggle(
-                    "登录 macOS 时自动启动 LuxLink（无 Dock 常驻）",
+                    L10n.text("登录 macOS 时自动启动 LuxLink（无 Dock 常驻）"),
                     isOn: Binding(
                         get: { engine.isLaunchAtLoginEnabled },
                         set: { engine.setLaunchAtLogin($0) }
@@ -466,22 +479,22 @@ struct ConfigAndSystemSettingsSection: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     if let display = engine.connectedDisplay {
-                        LabeledContent("已识别外接显示器", value: display.name)
-                        LabeledContent("接口通道", value: display.isHDMIConverter ? "原生 HDMI (0xB7)" : "DP / USB-C (0x37)")
-                        LabeledContent("双向 DDC/CI 读取", value: display.supportsDDCRead ? "支持" : "仅写入模式")
+                        LabeledContent(L10n.text("已识别外接显示器"), value: display.displayName)
+                        LabeledContent(L10n.text("接口通道"), value: display.isHDMIConverter ? L10n.text("原生 HDMI (0xB7)") : "DP / USB-C (0x37)")
+                        LabeledContent(L10n.text("双向 DDC/CI 读取"), value: display.supportsDDCRead ? L10n.text("支持") : L10n.text("仅写入模式"))
                         LabeledContent(
-                            "支持的控制指令",
+                            L10n.text("支持的控制指令"),
                             value: supportedFeaturesSummary(for: display)
                         )
                     } else {
-                        Text("当前未检测到外接显示器 DDC/CI 通道")
+                        Text(L10n.text("当前未检测到外接显示器 DDC/CI 通道"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
 
                     if let lastSync = engine.lastSyncDate, let lastValue = engine.lastSyncedBrightness {
                         LabeledContent(
-                            "最近成功 DDC 写入",
+                            L10n.text("最近成功 DDC 写入"),
                             value: "\(lastValue)% · \(lastSync.formatted(date: .omitted, time: .standard))"
                         )
                     }
@@ -491,12 +504,12 @@ struct ConfigAndSystemSettingsSection: View {
                 Divider()
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("零权限快捷键 & 命令行 CLI（无需辅助功能权限）")
+                    Text(L10n.text("零权限快捷键 & 命令行 CLI（无需辅助功能权限）"))
                         .font(.caption.weight(.semibold))
-                    Text("• 0% 以下进入/退出软件压暗：⌥F1 / ⌥F2 或 ⌃⌥↓ / ⌃⌥↑（在 0% 时直接连按 F1 也可触发）")
+                    Text(L10n.text("• 0% 以下进入/退出软件压暗：⌥F1 / ⌥F2 或 ⌃⌥↓ / ⌃⌥↑（在 0% 时直接连按 F1 也可触发）"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Text("• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save")
+                    Text(L10n.text("• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save"))
                         .font(.caption2.monospaced())
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
@@ -506,33 +519,33 @@ struct ConfigAndSystemSettingsSection: View {
     }
 
     private func supportedFeaturesSummary(for info: ExternalDisplayInfo) -> String {
-        var tags = ["亮度(0x10)"]
-        if info.supportsContrast { tags.append("对比度(0x12)") }
-        if info.supportsVolume { tags.append("音量(0x62)") }
-        if info.supportsInputSource { tags.append("输入源(0x60)") }
-        if info.supportsColorGain { tags.append("RGB增益") }
+        var tags = [L10n.text("亮度(0x10)")]
+        if info.supportsContrast { tags.append(L10n.text("对比度(0x12)")) }
+        if info.supportsVolume { tags.append(L10n.text("音量(0x62)")) }
+        if info.supportsInputSource { tags.append(L10n.text("输入源(0x60)")) }
+        if info.supportsColorGain { tags.append(L10n.text("RGB增益")) }
         return tags.joined(separator: " / ")
     }
 
     private func exportConfigFile() {
         let panel = NSSavePanel()
-        panel.title = "导出 LuxLink 完整配置文件"
+        panel.title = L10n.text("导出 LuxLink 完整配置文件")
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "LuxLink-Config.json"
         if panel.runModal() == .OK, let url = panel.url {
             do {
                 let data = try engine.exportConfigJSON()
                 try data.write(to: url, options: .atomic)
-                importExportFeedback = "已成功导出到：\(url.lastPathComponent)"
+                importExportFeedback = L10n.interpolate("已成功导出到：{0}", url.lastPathComponent)
             } catch {
-                importExportFeedback = "导出失败：\(error.localizedDescription)"
+                importExportFeedback = L10n.interpolate("导出失败：{0}", error.localizedDescription)
             }
         }
     }
 
     private func importConfigFile() {
         let panel = NSOpenPanel()
-        panel.title = "导入 LuxLink 配置文件"
+        panel.title = L10n.text("导入 LuxLink 配置文件")
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -540,9 +553,9 @@ struct ConfigAndSystemSettingsSection: View {
             do {
                 let data = try Data(contentsOf: url)
                 try engine.importConfigJSON(data)
-                importExportFeedback = "已成功导入并应用：\(url.lastPathComponent)"
+                importExportFeedback = L10n.interpolate("已成功导入并应用：{0}", url.lastPathComponent)
             } catch {
-                importExportFeedback = "导入失败（文件格式不匹配）：\(error.localizedDescription)"
+                importExportFeedback = L10n.interpolate("导入失败（文件格式不匹配）：{0}", error.localizedDescription)
             }
         }
     }

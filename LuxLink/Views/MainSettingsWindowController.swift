@@ -49,7 +49,9 @@ final class MainSettingsWindowController: NSObject, NSWindowDelegate {
             return existing
         }
 
-        let rootView = MainSettingsView(engine: engine)
+        let rootView = MainSettingsView(engine: engine) { [weak self] language in
+            self?.settingsWindow?.title = L10n.text("LuxLink 主设置", language: language)
+        }
         let hostingController = NSHostingController(rootView: rootView)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 820, height: 590),
@@ -57,7 +59,7 @@ final class MainSettingsWindowController: NSObject, NSWindowDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "LuxLink 主设置"
+        window.title = L10n.text("LuxLink 主设置")
         window.titlebarAppearsTransparent = false
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 740, height: 540)

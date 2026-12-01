@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "LuxLink",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -36,6 +37,7 @@ let package = Package(
                 "Models",
                 "Services"
             ],
+            resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("IOKit"),
                 .linkedFramework("CoreGraphics"),

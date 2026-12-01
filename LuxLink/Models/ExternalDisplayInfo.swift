@@ -16,6 +16,8 @@ public struct HardwareColorGain: Equatable, Sendable {
 
 /// 已识别的外接显示器信息、当前 DDC 通信参数与初始读回值
 public struct ExternalDisplayInfo: Equatable, Sendable {
+    static let unnamedDisplay = "外接显示器"
+
     public let displayID: CGDirectDisplayID?
     public let name: String
     /// 是否经过 Apple Silicon 原生 HDMI 协议转换芯片（如 AppleDCPMCDP29XX）
@@ -36,6 +38,10 @@ public struct ExternalDisplayInfo: Equatable, Sendable {
     public let initialVolume: Int?
     public let initialInputSource: Int?
     public let initialColorGain: HardwareColorGain?
+
+    public var displayName: String {
+        name == Self.unnamedDisplay ? L10n.text(Self.unnamedDisplay) : name
+    }
 
     public init(
         displayID: CGDirectDisplayID?,

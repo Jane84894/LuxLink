@@ -18,12 +18,12 @@ struct CalibrationCurveView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Label("亮度映射曲线", systemImage: "chart.xyaxis.line")
+                Label(L10n.text("亮度映射曲线"), systemImage: "chart.xyaxis.line")
                     .font(.subheadline.weight(.semibold))
 
                 Spacer()
 
-                Picker("曲线类型", selection: Binding(
+                Picker(L10n.text("曲线类型"), selection: Binding(
                     get: { curveMode },
                     set: { onChangeCurveMode($0) }
                 )) {
@@ -55,7 +55,7 @@ struct CalibrationCurveView: View {
                         isListExpanded.toggle()
                     }
                 } label: {
-                    Text(isListExpanded ? "收起" : "锚点(\(points.count))")
+                    Text(isListExpanded ? L10n.text("收起") : L10n.interpolate("锚点({0})", points.count))
                         .font(.caption2)
                 }
                 .buttonStyle(.plain)
@@ -64,20 +64,20 @@ struct CalibrationCurveView: View {
 
             Chart {
                 // 0% 硬件/软件压暗分界线
-                RuleMark(x: .value("零点", 0))
+                RuleMark(x: .value(L10n.text("零点"), 0))
                     .foregroundStyle(.secondary.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
 
-                RuleMark(y: .value("零点", 0))
+                RuleMark(y: .value(L10n.text("零点"), 0))
                     .foregroundStyle(.purple.opacity(0.4))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
 
                 ForEach(sampledCurve) { sample in
                     AreaMark(
-                        x: .value("内屏", sample.x),
-                        yStart: .value("零基准", 0),
-                        yEnd: .value("外屏", sample.y),
-                        series: .value("序列", "曲线")
+                        x: .value(L10n.text("内屏"), sample.x),
+                        yStart: .value(L10n.text("零基准"), 0),
+                        yEnd: .value(L10n.text("外屏"), sample.y),
+                        series: .value(L10n.text("序列"), L10n.text("曲线"))
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -88,9 +88,9 @@ struct CalibrationCurveView: View {
                     )
 
                     LineMark(
-                        x: .value("内屏", sample.x),
-                        y: .value("外屏", sample.y),
-                        series: .value("序列", "曲线")
+                        x: .value(L10n.text("内屏"), sample.x),
+                        y: .value(L10n.text("外屏"), sample.y),
+                        series: .value(L10n.text("序列"), L10n.text("曲线"))
                     )
                     .foregroundStyle(Color.accentColor)
                     .lineStyle(StrokeStyle(lineWidth: 2))
@@ -98,8 +98,8 @@ struct CalibrationCurveView: View {
 
                 ForEach(points) { point in
                     PointMark(
-                        x: .value("内屏", Double(point.builtInBrightness * 100)),
-                        y: .value("外屏", Double(point.externalBrightness))
+                        x: .value(L10n.text("内屏"), Double(point.builtInBrightness * 100)),
+                        y: .value(L10n.text("外屏"), Double(point.externalBrightness))
                     )
                     .symbolSize(point.isEndpoint ? 30 : 48)
                     .foregroundStyle(
@@ -110,13 +110,13 @@ struct CalibrationCurveView: View {
                 }
 
                 // 当前工作点指示线
-                RuleMark(x: .value("当前内屏", Double(currentBuiltIn * 100)))
+                RuleMark(x: .value(L10n.text("当前内屏"), Double(currentBuiltIn * 100)))
                     .foregroundStyle(.orange.opacity(0.55))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
 
                 PointMark(
-                    x: .value("当前内屏", Double(currentBuiltIn * 100)),
-                    y: .value("当前外屏", Double(currentExternal))
+                    x: .value(L10n.text("当前内屏"), Double(currentBuiltIn * 100)),
+                    y: .value(L10n.text("当前外屏"), Double(currentExternal))
                 )
                 .symbolSize(64)
                 .foregroundStyle(.orange)
@@ -151,7 +151,7 @@ struct CalibrationCurveView: View {
                     VStack(spacing: 4) {
                         ForEach(points) { point in
                             HStack(spacing: 8) {
-                                Text(String(format: "内屏 %3.0f%%", point.builtInBrightness * 100))
+                                Text(String(format: L10n.text("内屏 %3.0f%%"), point.builtInBrightness * 100))
                                     .font(.caption.monospacedDigit())
                                     .frame(width: 76, alignment: .leading)
 
@@ -159,7 +159,7 @@ struct CalibrationCurveView: View {
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
 
-                                Text("外屏 \(point.externalBrightness)%")
+                                Text(L10n.interpolate("外屏 {0}%", point.externalBrightness))
                                     .font(.caption.monospacedDigit())
                                     .fontWeight(.medium)
                                     .foregroundStyle(point.externalBrightness < 0 ? .purple : .primary)
@@ -167,7 +167,7 @@ struct CalibrationCurveView: View {
                                 Spacer()
 
                                 if point.isEndpoint {
-                                    Text("端点")
+                                    Text(L10n.text("端点"))
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                         .padding(.horizontal, 6)
@@ -175,7 +175,7 @@ struct CalibrationCurveView: View {
                                         .background(.quaternary, in: Capsule())
                                 } else {
                                     if point.builtInBrightness < 0 || point.externalBrightness < 0 {
-                                        Text("软压暗")
+                                        Text(L10n.text("软压暗"))
                                             .font(.caption2)
                                             .foregroundStyle(.purple)
                                             .padding(.horizontal, 5)
@@ -189,7 +189,7 @@ struct CalibrationCurveView: View {
                                             .foregroundStyle(.secondary)
                                     }
                                     .buttonStyle(.plain)
-                                    .help("删除此校准点")
+                                    .help(L10n.text("删除此校准点"))
                                 }
                             }
                             .padding(.horizontal, 8)

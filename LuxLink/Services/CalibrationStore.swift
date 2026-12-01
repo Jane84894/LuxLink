@@ -10,8 +10,8 @@ public enum CalibrationCurveMode: String, Codable, CaseIterable, Identifiable, S
 
     public var displayName: String {
         switch self {
-        case .smoothSpline: return "平滑样条"
-        case .linear: return "分段折线"
+        case .smoothSpline: return L10n.text("平滑样条")
+        case .linear: return L10n.text("分段折线")
         }
     }
 }
@@ -27,10 +27,10 @@ public enum CalibrationCurvePreset: String, CaseIterable, Identifiable, Sendable
 
     public var displayName: String {
         switch self {
-        case .linearStandard: return "线性标准"
-        case .softShadows: return "柔和暗部"
-        case .brightBoost: return "暗部提亮"
-        case .nightSubZero: return "零下夜用"
+        case .linearStandard: return L10n.text("线性标准")
+        case .softShadows: return L10n.text("柔和暗部")
+        case .brightBoost: return L10n.text("暗部提亮")
+        case .nightSubZero: return L10n.text("零下夜用")
         }
     }
 

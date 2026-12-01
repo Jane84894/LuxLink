@@ -2,6 +2,7 @@ import SwiftUI
 
 /// LuxLink 菜单栏应用定义（由 main.swift 在非 CLI 模式下启动）
 struct LuxLinkApp: App {
+    @AppStorage(L10n.preferenceKey) private var language: AppLanguage = .system
     @State private var syncEngine: SyncEngine
     @State private var settingsWindowController: MainSettingsWindowController
 
@@ -14,18 +15,21 @@ struct LuxLinkApp: App {
     }
 
     var body: some Scene {
+        let activeLanguage = AppLanguage.resolve(language)
         MenuBarExtra {
             MenuBarContentView(engine: syncEngine) {
                 settingsWindowController.openSettings()
             }
+            .environment(\.locale, activeLanguage.locale)
+            .id(activeLanguage)
         } label: {
             if syncEngine.menuBarConfiguration.showBrightnessInMenuBarIcon {
                 Label("\(syncEngine.unifiedExternalBrightness)%", systemImage: menuBarIconName)
                     .labelStyle(.titleAndIcon)
-                    .accessibilityLabel("LuxLink 双屏亮度同步")
+                    .accessibilityLabel(L10n.text("LuxLink 双屏亮度同步", language: activeLanguage))
             } else {
                 Image(systemName: menuBarIconName)
-                    .accessibilityLabel("LuxLink 双屏亮度同步")
+                    .accessibilityLabel(L10n.text("LuxLink 双屏亮度同步", language: activeLanguage))
             }
         }
         .menuBarExtraStyle(.window)

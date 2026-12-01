@@ -21,11 +21,11 @@ public enum InputSourceOption: UInt16, Codable, CaseIterable, Identifiable, Send
     }
 
     public static func label(for code: Int?) -> String {
-        guard let code else { return "未知" }
+        guard let code else { return L10n.text("未知") }
         if let known = InputSourceOption(rawValue: UInt16(clamping: code)) {
             return known.displayName
         }
-        return String(format: "输入 0x%02X", code)
+        return String(format: L10n.text("输入 0x%02X"), code)
     }
 
     public static func parseCLI(_ raw: String) -> InputSourceOption? {
@@ -53,6 +53,10 @@ public struct DisplayPreset: Codable, Identifiable, Equatable, Hashable, Sendabl
     public var subZeroDimming: Int
     public var nightModeEnabled: Bool
     public var nightModeWarmth: Int
+
+    public var displayName: String {
+        isBuiltIn ? L10n.text(name) : name
+    }
 
     public init(
         id: UUID = UUID(),

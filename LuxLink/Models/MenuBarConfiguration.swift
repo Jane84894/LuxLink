@@ -17,31 +17,31 @@ public enum MenuBarComponentID: String, Codable, CaseIterable, Identifiable, Sen
 
     public var title: String {
         switch self {
-        case .modePicker: return "同步模式切换"
-        case .builtInBrightness: return "内置屏亮度与零下微调"
-        case .externalBrightness: return "外接屏综合亮度滑块"
-        case .quickActions: return "补光与息屏快捷工具"
-        case .contrast: return "硬件对比度滑块"
-        case .volume: return "显示器音量滑块"
-        case .nightMode: return "夜间护眼暖色"
-        case .presets: return "场景预设快捷栏"
-        case .inputSource: return "信号输入源切换"
-        case .miniCurve: return "映射曲线预览图"
+        case .modePicker: return L10n.text("同步模式切换")
+        case .builtInBrightness: return L10n.text("内置屏亮度与零下微调")
+        case .externalBrightness: return L10n.text("外接屏综合亮度滑块")
+        case .quickActions: return L10n.text("补光与息屏快捷工具")
+        case .contrast: return L10n.text("硬件对比度滑块")
+        case .volume: return L10n.text("显示器音量滑块")
+        case .nightMode: return L10n.text("夜间护眼暖色")
+        case .presets: return L10n.text("场景预设快捷栏")
+        case .inputSource: return L10n.text("信号输入源切换")
+        case .miniCurve: return L10n.text("映射曲线预览图")
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .modePicker: return "在联动 / 定时 / 手动之间一键切换"
-        case .builtInBrightness: return "显示内置屏当前亮度并控制 −/+ 零下压暗"
-        case .externalBrightness: return "-85% ~ 100% 统一滑块与记录当前校准点"
-        case .quickActions: return "视频补光灯、外接息屏与全屏清洁遮罩"
-        case .contrast: return "DDC 0x12 对比度与随亮度联动开关"
-        case .volume: return "DDC 0x62 音频滑块（显示器支持时显示）"
-        case .nightMode: return "软件护眼降蓝光开关及色温强度"
-        case .presets: return "快速点击切换白天 / 夜间 / 自定义场景"
-        case .inputSource: return "一键切换 HDMI / DisplayPort / USB-C"
-        case .miniCurve: return "紧凑展示当前双屏映射曲线走势"
+        case .modePicker: return L10n.text("在联动 / 定时 / 手动之间一键切换")
+        case .builtInBrightness: return L10n.text("显示内置屏当前亮度并控制 −/+ 零下压暗")
+        case .externalBrightness: return L10n.text("-85% ~ 100% 统一滑块与记录当前校准点")
+        case .quickActions: return L10n.text("视频补光灯、外接息屏与全屏清洁遮罩")
+        case .contrast: return L10n.text("DDC 0x12 对比度与随亮度联动开关")
+        case .volume: return L10n.text("DDC 0x62 音频滑块（显示器支持时显示）")
+        case .nightMode: return L10n.text("软件护眼降蓝光开关及色温强度")
+        case .presets: return L10n.text("快速点击切换白天 / 夜间 / 自定义场景")
+        case .inputSource: return L10n.text("一键切换 HDMI / DisplayPort / USB-C")
+        case .miniCurve: return L10n.text("紧凑展示当前双屏映射曲线走势")
         }
     }
 
@@ -82,17 +82,17 @@ public enum MenuBarLayoutPreset: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .minimal: return "极简双屏"
-        case .simplified: return "简洁标准"
-        case .full: return "全能控制"
+        case .minimal: return L10n.text("极简双屏")
+        case .simplified: return L10n.text("简洁标准")
+        case .full: return L10n.text("全能控制")
         }
     }
 
     public var description: String {
         switch self {
-        case .minimal: return "只保留内置屏跟踪与外接亮度滑块"
-        case .simplified: return "模式、双屏亮度与快捷工具（默认）"
-        case .full: return "在状态栏中展示对比度、护眼、预设等全套组件"
+        case .minimal: return L10n.text("只保留内置屏跟踪与外接亮度滑块")
+        case .simplified: return L10n.text("模式、双屏亮度与快捷工具（默认）")
+        case .full: return L10n.text("在状态栏中展示对比度、护眼、预设等全套组件")
         }
     }
 }

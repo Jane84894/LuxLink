@@ -224,7 +224,7 @@ private final class OverlayBlackWindow: NSWindow {
         container.wantsLayer = true
         container.layer?.backgroundColor = NSColor.black.cgColor
 
-        let button = NSButton(title: "\(hintTitle) · 点击此处或按 Esc 恢复显示", target: nil, action: nil)
+        let button = NSButton(title: L10n.interpolate("{0} · 点击此处或按 Esc 恢复显示", hintTitle), target: nil, action: nil)
         button.bezelStyle = .rounded
         button.font = NSFont.systemFont(ofSize: 13, weight: .medium)
         button.contentTintColor = NSColor.white.withAlphaComponent(0.65)

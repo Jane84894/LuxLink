@@ -47,6 +47,9 @@ echo "==> [4/5] Writing Info.plist, Resources & Code Signing..."
 if [[ -f "$ROOT_DIR/LuxLink/App/AppIcon.icns" ]]; then
     cp "$ROOT_DIR/LuxLink/App/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 fi
+for localization in "$ROOT_DIR"/LuxLink/Resources/*.lproj; do
+    cp -R "$localization" "$APP_BUNDLE/Contents/Resources/"
+done
 sed -e "s|\$(EXECUTABLE_NAME)|$APP_NAME|g" \
     -e "s|\$(PRODUCT_BUNDLE_IDENTIFIER)|$BUNDLE_ID|g" \
     "$ROOT_DIR/LuxLink/App/Info.plist" > "$APP_BUNDLE/Contents/Info.plist"
