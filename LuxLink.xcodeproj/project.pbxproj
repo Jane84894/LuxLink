@@ -1,0 +1,607 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		090CA99ED2E8F13730B3048B /* DDCProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA4E40F19C1147EF891DDDF5 /* DDCProtocol.swift */; };
+		0A0CEAF80E7ECF876C4CC7C9 /* ExternalDisplayInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B7F91148D26CD606FFF390F /* ExternalDisplayInfo.swift */; };
+		15FC217EFD859BCB552320E6 /* DisplayManagementTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C185AB376A03D7006D6B039 /* DisplayManagementTabView.swift */; };
+		1C89CB3E164596F9632DB014 /* BrightnessOSDController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7296652D78E4C7EBD341B4B /* BrightnessOSDController.swift */; };
+		2BAFC7F2A3C2A37A9A9610F3 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DD30DC22D2E6DFB9EE0DF4F3 /* ServiceManagement.framework */; };
+		2E17EFC771BADABCDCE75896 /* CalibrationCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22FB8B5160B6BC1F37C92DCB /* CalibrationCurveView.swift */; };
+		33438F7C0344E1C511372FE1 /* SyncMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A22C02C1909E524EEF7D477 /* SyncMode.swift */; };
+		37BCD2F3CF070D8D1969EE39 /* MainSettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D97B6B81D351470718A13F /* MainSettingsWindowController.swift */; };
+		3CFFF403B3AA5790CAD72768 /* ColorAndPresetTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E393466FF85E37B103F534DA /* ColorAndPresetTabView.swift */; };
+		3EC93B54DFA1F799B8E21EC5 /* BrightnessTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = F504ADB78EDADEE59393D8D9 /* BrightnessTransition.swift */; };
+		4032BA24548047A2AE7EE897 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 618E113063B65684B295D993 /* main.swift */; };
+		41EB90633B26E20AF58C5B75 /* SubZeroHotkeyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23E11E929E9867296BB8F73 /* SubZeroHotkeyMonitor.swift */; };
+		443B3BBC98CE49B949D0A6E5 /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A279FDE2F7E028FF3DDAB44 /* SyncEngine.swift */; };
+		4CD96A8A1DCD5918DCEEC901 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E24CB1C29E30844DEDBC475 /* IOKit.framework */; };
+		4D70ACB31171B744E2E691AE /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2813D059BF0A310183258AF6 /* CoreGraphics.framework */; };
+		57BEE9EC5CB7500EDBFBA2C8 /* MenuBarWidgetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67EC0A88506D471E6A12997B /* MenuBarWidgetsView.swift */; };
+		58700F8775ACC8258A6D07D7 /* LuxLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B9D237CA03807215E73E5FC /* LuxLinkApp.swift */; };
+		66B8B751D27923E025AAAB49 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC04B9EDCD505F97F8BDB472 /* Carbon.framework */; };
+		69024CD36CF9F80314E7FCEA /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 7AA1A89A4C7E264E23BD9B16 /* AppIcon.icns */; };
+		6DFBDA0947CB483504B751D0 /* DisplayPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */; };
+		7415673D63518DECA92A7FDA /* DDCController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E263867EEECB4C0D03EA68A2 /* DDCController.swift */; };
+		7434897F18B7F215BEC0A09E /* MenuBarConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */; };
+		7621C2A906727D0E560315F3 /* DisplayTopologyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C1C49AA319225C8444DDB6 /* DisplayTopologyService.swift */; };
+		91760B2A0FF05824A00DFA85 /* DisplayVisualController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */; };
+		936AE4BC85A72B00E9A6E8E3 /* CalibrationPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */; };
+		985BED70E0727A47A7023947 /* MenuBarContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A05D48EB4E3957C45284D9F /* MenuBarContentView.swift */; };
+		B394FE84F2611704AA8C3FB3 /* CalibrationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A00A7F16816CF3408EC885C /* CalibrationStore.swift */; };
+		BFB38F849A3A648F00333733 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1C4D4B5920E93D5F4A5DFD9D /* AppKit.framework */; };
+		C286CF92BE776084645FC79B /* LuxLinkCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA6DD9DA04C099088B8F9C7 /* LuxLinkCLI.swift */; };
+		C3CB8E6D08D8295047765A2F /* BrightnessMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631459877EBD73B18D550050 /* BrightnessMonitor.swift */; };
+		CDB64454619EFF7CC76A6D90 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AEAFD161CD7BDF4B05B5A0A6 /* SwiftUI.framework */; };
+		CF96CDB45C6466EE0FC1D930 /* LuxLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */; };
+		D4266F48715B76D6922A4ECD /* LuxLinkConfigSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */; };
+		E15D2093C3CB28D9DADE7D7B /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B5970BCADB595536B6684F10 /* CoreFoundation.framework */; };
+		F33CA1446C2E6926A06B9263 /* Charts.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 364494CEC351388F99745893 /* Charts.framework */; };
+		F57D0E1E55CE7C2F8662A915 /* PresetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3BD020CB9A91774A8055975 /* PresetStore.swift */; };
+		FC7B990214279A56E9599C6A /* MainSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DEB97D240535907A3865235 /* MainSettingsView.swift */; };
+		FE2333846E5D122A14EBE9B5 /* MainSettingsSectionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4E34701621659B82EA1DDCB /* MainSettingsSectionsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A971FD0030CC97D6C9105930 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 215ADA4BC5AC96A854013F0F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 496E2857D2A00798911A235C;
+			remoteInfo = LuxLink;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0A22C02C1909E524EEF7D477 /* SyncMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncMode.swift; sourceTree = "<group>"; };
+		1A05D48EB4E3957C45284D9F /* MenuBarContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContentView.swift; sourceTree = "<group>"; };
+		1C4D4B5920E93D5F4A5DFD9D /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		22FB8B5160B6BC1F37C92DCB /* CalibrationCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationCurveView.swift; sourceTree = "<group>"; };
+		26D97B6B81D351470718A13F /* MainSettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsWindowController.swift; sourceTree = "<group>"; };
+		2813D059BF0A310183258AF6 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		2A279FDE2F7E028FF3DDAB44 /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
+		2B9D237CA03807215E73E5FC /* LuxLinkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkApp.swift; sourceTree = "<group>"; };
+		2CA6DD9DA04C099088B8F9C7 /* LuxLinkCLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkCLI.swift; sourceTree = "<group>"; };
+		2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationPoint.swift; sourceTree = "<group>"; };
+		364494CEC351388F99745893 /* Charts.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Charts.framework; path = System/Library/Frameworks/Charts.framework; sourceTree = SDKROOT; };
+		37901D6477D146D5D45565A7 /* LuxLink.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LuxLink.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3DEB97D240535907A3865235 /* MainSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsView.swift; sourceTree = "<group>"; };
+		4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkConfigSnapshot.swift; sourceTree = "<group>"; };
+		4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPreset.swift; sourceTree = "<group>"; };
+		618E113063B65684B295D993 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		631459877EBD73B18D550050 /* BrightnessMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessMonitor.swift; sourceTree = "<group>"; };
+		67EC0A88506D471E6A12997B /* MenuBarWidgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarWidgetsView.swift; sourceTree = "<group>"; };
+		6A00A7F16816CF3408EC885C /* CalibrationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalibrationStore.swift; sourceTree = "<group>"; };
+		735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayVisualController.swift; sourceTree = "<group>"; };
+		7AA1A89A4C7E264E23BD9B16 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		7B7F91148D26CD606FFF390F /* ExternalDisplayInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalDisplayInfo.swift; sourceTree = "<group>"; };
+		7E24CB1C29E30844DEDBC475 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		9C185AB376A03D7006D6B039 /* DisplayManagementTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayManagementTabView.swift; sourceTree = "<group>"; };
+		A23E11E929E9867296BB8F73 /* SubZeroHotkeyMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubZeroHotkeyMonitor.swift; sourceTree = "<group>"; };
+		AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarConfiguration.swift; sourceTree = "<group>"; };
+		AEAFD161CD7BDF4B05B5A0A6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		B3BD020CB9A91774A8055975 /* PresetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetStore.swift; sourceTree = "<group>"; };
+		B5970BCADB595536B6684F10 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
+		D4E34701621659B82EA1DDCB /* MainSettingsSectionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainSettingsSectionsView.swift; sourceTree = "<group>"; };
+		D9C1C49AA319225C8444DDB6 /* DisplayTopologyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayTopologyService.swift; sourceTree = "<group>"; };
+		DD30DC22D2E6DFB9EE0DF4F3 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
+		E263867EEECB4C0D03EA68A2 /* DDCController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DDCController.swift; sourceTree = "<group>"; };
+		E393466FF85E37B103F534DA /* ColorAndPresetTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorAndPresetTabView.swift; sourceTree = "<group>"; };
+		E7296652D78E4C7EBD341B4B /* BrightnessOSDController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessOSDController.swift; sourceTree = "<group>"; };
+		EA4E40F19C1147EF891DDDF5 /* DDCProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DDCProtocol.swift; sourceTree = "<group>"; };
+		F1BC137D2E336FD0A64562EC /* LuxLinkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LuxLinkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F504ADB78EDADEE59393D8D9 /* BrightnessTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessTransition.swift; sourceTree = "<group>"; };
+		FC04B9EDCD505F97F8BDB472 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
+		FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		9C9799FBB35E93E764B04047 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4CD96A8A1DCD5918DCEEC901 /* IOKit.framework in Frameworks */,
+				4D70ACB31171B744E2E691AE /* CoreGraphics.framework in Frameworks */,
+				E15D2093C3CB28D9DADE7D7B /* CoreFoundation.framework in Frameworks */,
+				BFB38F849A3A648F00333733 /* AppKit.framework in Frameworks */,
+				CDB64454619EFF7CC76A6D90 /* SwiftUI.framework in Frameworks */,
+				F33CA1446C2E6926A06B9263 /* Charts.framework in Frameworks */,
+				2BAFC7F2A3C2A37A9A9610F3 /* ServiceManagement.framework in Frameworks */,
+				66B8B751D27923E025AAAB49 /* Carbon.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		01298CBF580833EF9EEE12B9 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				1C4D4B5920E93D5F4A5DFD9D /* AppKit.framework */,
+				FC04B9EDCD505F97F8BDB472 /* Carbon.framework */,
+				364494CEC351388F99745893 /* Charts.framework */,
+				B5970BCADB595536B6684F10 /* CoreFoundation.framework */,
+				2813D059BF0A310183258AF6 /* CoreGraphics.framework */,
+				7E24CB1C29E30844DEDBC475 /* IOKit.framework */,
+				DD30DC22D2E6DFB9EE0DF4F3 /* ServiceManagement.framework */,
+				AEAFD161CD7BDF4B05B5A0A6 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		08372C7562186FE9DF171A09 = {
+			isa = PBXGroup;
+			children = (
+				47726B3C9E7D069CE4128BCD /* LuxLink */,
+				AE95D181C6C928E6CB267F1E /* LuxLinkTests */,
+				01298CBF580833EF9EEE12B9 /* Frameworks */,
+				C59EC207C5E66F29E0B485F2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		19AACC06CAAFA52AE413E403 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7AA1A89A4C7E264E23BD9B16 /* AppIcon.icns */,
+				2B9D237CA03807215E73E5FC /* LuxLinkApp.swift */,
+				2CA6DD9DA04C099088B8F9C7 /* LuxLinkCLI.swift */,
+				618E113063B65684B295D993 /* main.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		47726B3C9E7D069CE4128BCD /* LuxLink */ = {
+			isa = PBXGroup;
+			children = (
+				19AACC06CAAFA52AE413E403 /* App */,
+				AAD43954B984E3170E19F6F8 /* Models */,
+				773573C591CB649851C862B9 /* Services */,
+				E158C3CC464416383A851FDF /* Views */,
+			);
+			path = LuxLink;
+			sourceTree = "<group>";
+		};
+		773573C591CB649851C862B9 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				631459877EBD73B18D550050 /* BrightnessMonitor.swift */,
+				E7296652D78E4C7EBD341B4B /* BrightnessOSDController.swift */,
+				F504ADB78EDADEE59393D8D9 /* BrightnessTransition.swift */,
+				6A00A7F16816CF3408EC885C /* CalibrationStore.swift */,
+				E263867EEECB4C0D03EA68A2 /* DDCController.swift */,
+				EA4E40F19C1147EF891DDDF5 /* DDCProtocol.swift */,
+				D9C1C49AA319225C8444DDB6 /* DisplayTopologyService.swift */,
+				735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */,
+				B3BD020CB9A91774A8055975 /* PresetStore.swift */,
+				A23E11E929E9867296BB8F73 /* SubZeroHotkeyMonitor.swift */,
+				2A279FDE2F7E028FF3DDAB44 /* SyncEngine.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		AAD43954B984E3170E19F6F8 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */,
+				4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */,
+				7B7F91148D26CD606FFF390F /* ExternalDisplayInfo.swift */,
+				4891B4B8EB360A7EF4D228F4 /* LuxLinkConfigSnapshot.swift */,
+				AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */,
+				0A22C02C1909E524EEF7D477 /* SyncMode.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		AE95D181C6C928E6CB267F1E /* LuxLinkTests */ = {
+			isa = PBXGroup;
+			children = (
+				FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */,
+			);
+			path = LuxLinkTests;
+			sourceTree = "<group>";
+		};
+		C59EC207C5E66F29E0B485F2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				37901D6477D146D5D45565A7 /* LuxLink.app */,
+				F1BC137D2E336FD0A64562EC /* LuxLinkTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E158C3CC464416383A851FDF /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				22FB8B5160B6BC1F37C92DCB /* CalibrationCurveView.swift */,
+				E393466FF85E37B103F534DA /* ColorAndPresetTabView.swift */,
+				9C185AB376A03D7006D6B039 /* DisplayManagementTabView.swift */,
+				D4E34701621659B82EA1DDCB /* MainSettingsSectionsView.swift */,
+				3DEB97D240535907A3865235 /* MainSettingsView.swift */,
+				26D97B6B81D351470718A13F /* MainSettingsWindowController.swift */,
+				1A05D48EB4E3957C45284D9F /* MenuBarContentView.swift */,
+				67EC0A88506D471E6A12997B /* MenuBarWidgetsView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		25A82AE93402E6A143E00848 /* LuxLinkTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0FDA31C9E6F4FF18FA3A5E2 /* Build configuration list for PBXNativeTarget "LuxLinkTests" */;
+			buildPhases = (
+				AEF41E96C3F3CB7353D2A3A0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0AFF7AB0A6FF57CF86579C7A /* PBXTargetDependency */,
+			);
+			name = LuxLinkTests;
+			packageProductDependencies = (
+			);
+			productName = LuxLinkTests;
+			productReference = F1BC137D2E336FD0A64562EC /* LuxLinkTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		496E2857D2A00798911A235C /* LuxLink */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BF263628178E36D231053777 /* Build configuration list for PBXNativeTarget "LuxLink" */;
+			buildPhases = (
+				5D0275C6F060CF61202FF5B7 /* Sources */,
+				35B16C357E28E6474BB4C85F /* Resources */,
+				9C9799FBB35E93E764B04047 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = LuxLink;
+			packageProductDependencies = (
+			);
+			productName = LuxLink;
+			productReference = 37901D6477D146D5D45565A7 /* LuxLink.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		215ADA4BC5AC96A854013F0F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					496E2857D2A00798911A235C = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 7A18A372023A3315D300DFA4 /* Build configuration list for PBXProject "LuxLink" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 08372C7562186FE9DF171A09;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C59EC207C5E66F29E0B485F2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				496E2857D2A00798911A235C /* LuxLink */,
+				25A82AE93402E6A143E00848 /* LuxLinkTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		35B16C357E28E6474BB4C85F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69024CD36CF9F80314E7FCEA /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5D0275C6F060CF61202FF5B7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3CB8E6D08D8295047765A2F /* BrightnessMonitor.swift in Sources */,
+				1C89CB3E164596F9632DB014 /* BrightnessOSDController.swift in Sources */,
+				3EC93B54DFA1F799B8E21EC5 /* BrightnessTransition.swift in Sources */,
+				2E17EFC771BADABCDCE75896 /* CalibrationCurveView.swift in Sources */,
+				936AE4BC85A72B00E9A6E8E3 /* CalibrationPoint.swift in Sources */,
+				B394FE84F2611704AA8C3FB3 /* CalibrationStore.swift in Sources */,
+				3CFFF403B3AA5790CAD72768 /* ColorAndPresetTabView.swift in Sources */,
+				7415673D63518DECA92A7FDA /* DDCController.swift in Sources */,
+				090CA99ED2E8F13730B3048B /* DDCProtocol.swift in Sources */,
+				15FC217EFD859BCB552320E6 /* DisplayManagementTabView.swift in Sources */,
+				6DFBDA0947CB483504B751D0 /* DisplayPreset.swift in Sources */,
+				7621C2A906727D0E560315F3 /* DisplayTopologyService.swift in Sources */,
+				91760B2A0FF05824A00DFA85 /* DisplayVisualController.swift in Sources */,
+				0A0CEAF80E7ECF876C4CC7C9 /* ExternalDisplayInfo.swift in Sources */,
+				58700F8775ACC8258A6D07D7 /* LuxLinkApp.swift in Sources */,
+				C286CF92BE776084645FC79B /* LuxLinkCLI.swift in Sources */,
+				D4266F48715B76D6922A4ECD /* LuxLinkConfigSnapshot.swift in Sources */,
+				FE2333846E5D122A14EBE9B5 /* MainSettingsSectionsView.swift in Sources */,
+				FC7B990214279A56E9599C6A /* MainSettingsView.swift in Sources */,
+				37BCD2F3CF070D8D1969EE39 /* MainSettingsWindowController.swift in Sources */,
+				7434897F18B7F215BEC0A09E /* MenuBarConfiguration.swift in Sources */,
+				985BED70E0727A47A7023947 /* MenuBarContentView.swift in Sources */,
+				57BEE9EC5CB7500EDBFBA2C8 /* MenuBarWidgetsView.swift in Sources */,
+				F57D0E1E55CE7C2F8662A915 /* PresetStore.swift in Sources */,
+				41EB90633B26E20AF58C5B75 /* SubZeroHotkeyMonitor.swift in Sources */,
+				443B3BBC98CE49B949D0A6E5 /* SyncEngine.swift in Sources */,
+				33438F7C0344E1C511372FE1 /* SyncMode.swift in Sources */,
+				4032BA24548047A2AE7EE897 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AEF41E96C3F3CB7353D2A3A0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF96CDB45C6466EE0FC1D930 /* LuxLinkTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0AFF7AB0A6FF57CF86579C7A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 496E2857D2A00798911A235C /* LuxLink */;
+			targetProxy = A971FD0030CC97D6C9105930 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2F8E2859F59550603206E1F6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		4ABB977415F35E60DD23B802 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LuxLink/App/LuxLink.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LuxLink/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.LuxLink;
+				PRODUCT_NAME = LuxLink;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "LuxLink/Bridge/LuxLink-Bridging-Header.h";
+			};
+			name = Release;
+		};
+		83A7DBB95C65359298A31B64 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = LuxLink/App/LuxLink.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LuxLink/App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.LuxLink;
+				PRODUCT_NAME = LuxLink;
+				SDKROOT = macosx;
+				SWIFT_OBJC_BRIDGING_HEADER = "LuxLink/Bridge/LuxLink-Bridging-Header.h";
+			};
+			name = Debug;
+		};
+		84475AEC5C6874C8B30945DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.LuxLinkTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LuxLink.app/Contents/MacOS/LuxLink";
+			};
+			name = Release;
+		};
+		9615E494536D83DAFA624A90 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		E93940CC1A73A6B81D3D72A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.local.LuxLinkTests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LuxLink.app/Contents/MacOS/LuxLink";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7A18A372023A3315D300DFA4 /* Build configuration list for PBXProject "LuxLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2F8E2859F59550603206E1F6 /* Debug */,
+				9615E494536D83DAFA624A90 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B0FDA31C9E6F4FF18FA3A5E2 /* Build configuration list for PBXNativeTarget "LuxLinkTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E93940CC1A73A6B81D3D72A6 /* Debug */,
+				84475AEC5C6874C8B30945DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BF263628178E36D231053777 /* Build configuration list for PBXNativeTarget "LuxLink" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				83A7DBB95C65359298A31B64 /* Debug */,
+				4ABB977415F35E60DD23B802 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 215ADA4BC5AC96A854013F0F /* Project object */;
+}

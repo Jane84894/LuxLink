@@ -1,0 +1,62 @@
+name: LuxLink
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+
+targets:
+  LuxLink:
+    type: application
+    platform: macOS
+    sources:
+      - path: LuxLink/App
+        excludes:
+          - Info.plist
+          - LuxLink.entitlements
+          - AppIcon.icns
+      - path: LuxLink/App/AppIcon.icns
+        buildPhase: resources
+      - path: LuxLink/Models
+      - path: LuxLink/Services
+      - path: LuxLink/Views
+    settings:
+      base:
+        PRODUCT_NAME: LuxLink
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.LuxLink
+        INFOPLIST_FILE: LuxLink/App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: LuxLink/App/LuxLink.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: LuxLink/Bridge/LuxLink-Bridging-Header.h
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+    dependencies:
+      - sdk: IOKit.framework
+      - sdk: CoreGraphics.framework
+      - sdk: CoreFoundation.framework
+      - sdk: AppKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: Charts.framework
+      - sdk: ServiceManagement.framework
+      - sdk: Carbon.framework
+
+  LuxLinkTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: LuxLinkTests
+    dependencies:
+      - target: LuxLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.LuxLinkTests
+        GENERATE_INFOPLIST_FILE: YES
