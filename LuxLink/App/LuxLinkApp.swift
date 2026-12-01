@@ -26,10 +26,13 @@ struct LuxLinkApp: App {
             if syncEngine.menuBarConfiguration.showBrightnessInMenuBarIcon {
                 Label("\(syncEngine.unifiedExternalBrightness)%", systemImage: menuBarIconName)
                     .labelStyle(.titleAndIcon)
+                    .monospacedDigit()
                     .accessibilityLabel(L10n.text("LuxLink 双屏亮度同步", language: activeLanguage))
+                    .accessibilityValue("\(syncEngine.unifiedExternalBrightness)%")
             } else {
                 Image(systemName: menuBarIconName)
                     .accessibilityLabel(L10n.text("LuxLink 双屏亮度同步", language: activeLanguage))
+                    .accessibilityValue("\(syncEngine.unifiedExternalBrightness)%")
             }
         }
         .menuBarExtraStyle(.window)

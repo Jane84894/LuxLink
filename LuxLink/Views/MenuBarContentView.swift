@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 精简后的状态栏弹出控制面板：保留高频核心调节，完整功能与布局自定义收纳于「主设置」窗口
+/// 精简后的状态栏弹出控制面板：采用 macOS 26 Control Center 风格，完整功能与布局自定义收纳于「主设置」窗口
 struct MenuBarContentView: View {
     @Bindable var engine: SyncEngine
     let onOpenMainSettings: () -> Void
@@ -9,7 +9,7 @@ struct MenuBarContentView: View {
     var body: some View {
         let visibleComponents = engine.menuBarConfiguration.components.filter(\.isVisible)
 
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: LuxDesignMetrics.popoverSpacing) {
             headerSection
 
             if visibleComponents.isEmpty {
@@ -17,144 +17,175 @@ struct MenuBarContentView: View {
             } else if visibleComponents.count > 4 {
                 ScrollView {
                     widgetsStack(visibleComponents)
+                        .padding(.vertical, 2)
                 }
-                .frame(maxHeight: 460)
+                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+                .frame(maxHeight: 470)
             } else {
                 widgetsStack(visibleComponents)
             }
 
             footerSection
         }
-        .padding(12)
-        .frame(width: 344)
+        .padding(14)
+        .frame(width: LuxDesignMetrics.popoverWidth)
     }
 
     private func widgetsStack(_ components: [MenuBarComponentItem]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: LuxDesignMetrics.popoverSpacing) {
             ForEach(components) { component in
                 MenuBarWidgetRenderer(componentID: component.id, engine: engine)
             }
         }
     }
 
-    // MARK: - 顶部标题、连接指示与主设置入口
+    // MARK: - 顶部标题、连接指示与玻璃快捷控制群
 
     private var headerSection: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Text("LuxLink")
-                        .font(.headline)
-                    if let display = engine.connectedDisplay {
-                        Text(display.isHDMIConverter ? "HDMI" : "DP/USB-C")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1)
-                            .background(Color.accentColor.opacity(0.15), in: Capsule())
-                            .foregroundStyle(Color.accentColor)
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("LuxLink")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+
+                LuxDisplayConnectionPill(display: engine.connectedDisplay, compact: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            HStack(spacing: 8) {
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Button {
+                            onOpenMainSettings()
+                        } label: {
+                            Image(systemName: "gearshape.fill")
+                                .font(.caption.weight(.semibold))
+                                .frame(width: 16, height: 16)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.small)
+                        .accessibilityLabel(L10n.text("主设置"))
+                        .help(L10n.text("打开详细主设置（保存配置、底层参数、校准曲线与状态栏组件自定义）"))
+
+                        Button {
+                            engine.refreshConnectionNow()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                                .frame(width: 16, height: 16)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.small)
+                        .accessibilityLabel(L10n.text("重新扫描显示器"))
+                        .help(L10n.text("重新扫描外接显示器 DDC/CI"))
                     }
                 }
 
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(engine.connectedDisplay != nil ? Color.green : Color.orange)
-                        .frame(width: 6, height: 6)
-                    Text(engine.connectedDisplay.map { L10n.interpolate("已连接：{0}", $0.displayName) } ?? L10n.text("未检测到外接显示器"))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                Toggle(
+                    L10n.text("双屏联动"),
+                    isOn: Binding(
+                        get: { engine.isSyncEnabled },
+                        set: { engine.isSyncEnabled = $0 }
+                    )
+                )
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .help(L10n.text("开启或暂停自动双屏同步"))
             }
-
-            Spacer()
-
-            Button {
-                onOpenMainSettings()
-            } label: {
-                Label(L10n.text("主设置"), systemImage: "gearshape.fill")
-                    .font(.caption.weight(.medium))
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help(L10n.text("打开详细主设置（保存配置、底层参数、校准曲线与状态栏组件自定义）"))
-
-            Button {
-                engine.refreshConnectionNow()
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.caption)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .help(L10n.text("重新扫描外接显示器 DDC/CI"))
-
-            Toggle("", isOn: Binding(
-                get: { engine.isSyncEnabled },
-                set: { engine.isSyncEnabled = $0 }
-            ))
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .help(L10n.text("开启或暂停自动双屏同步"))
+            .fixedSize()
         }
     }
 
     private var emptyComponentsNotice: some View {
-        VStack(spacing: 8) {
-            Text(L10n.text("当前状态栏卡片已全部隐藏"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Button(L10n.text("在主设置中启用状态栏组件")) {
-                onOpenMainSettings()
+        LuxPopoverCard(padding: 18) {
+            VStack(spacing: 10) {
+                Image(systemName: "menubar.rectangle")
+                    .font(.system(size: 26, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.secondary)
+
+                Text(L10n.text("当前状态栏卡片已全部隐藏"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button(L10n.text("在主设置中启用状态栏组件")) {
+                    onOpenMainSettings()
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.small)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
-        .background(.quaternary.opacity(0.28), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - 底部精简栏
 
     private var footerSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             if engine.menuBarConfiguration.showCompactFooterStatus,
                let note = engine.statusNote,
                !note.isEmpty {
-                Text(note)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    Image(systemName: "info.circle")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
 
             Divider()
+                .opacity(0.6)
 
             HStack(spacing: 8) {
-                Toggle(
-                    L10n.text("开机自启"),
-                    isOn: Binding(
-                        get: { engine.isLaunchAtLoginEnabled },
-                        set: { engine.setLaunchAtLogin($0) }
-                    )
-                )
-                .toggleStyle(.checkbox)
-                .font(.caption2)
-
-                Spacer()
-
-                Button(L10n.text("保存配置")) {
-                    engine.saveAllConfiguration()
+                Toggle(isOn: Binding(
+                    get: { engine.isLaunchAtLoginEnabled },
+                    set: { engine.setLaunchAtLogin($0) }
+                )) {
+                    Text(L10n.text("开机自启"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .truncationMode(.tail)
                 }
-                .buttonStyle(.bordered)
+                .toggleStyle(.switch)
                 .controlSize(.mini)
 
-                Button(L10n.text("退出")) {
-                    engine.cleanupBeforeTerminate()
-                    NSApplication.shared.terminate(nil)
+                Spacer(minLength: 4)
+
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Button(L10n.text("保存配置")) {
+                            engine.saveAllConfiguration()
+                        }
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+
+                        Button(L10n.text("退出")) {
+                            engine.cleanupBeforeTerminate()
+                            NSApplication.shared.terminate(nil)
+                        }
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                    }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
+                .fixedSize()
             }
         }
     }

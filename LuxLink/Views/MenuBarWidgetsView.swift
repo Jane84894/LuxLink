@@ -1,3 +1,4 @@
+import AppKit
 import Charts
 import SwiftUI
 
@@ -32,13 +33,152 @@ struct MenuBarWidgetRenderer: View {
     }
 }
 
-// MARK: - 各个状态栏可配置微件
+// MARK: - 共享紧凑控件与流式布局辅助
+
+private struct WidgetHeaderLabel: View {
+    let title: String
+    let systemImage: String
+    var iconTint: Color = .secondary
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: systemImage)
+                .font(.caption.weight(.semibold))
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(iconTint)
+
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+}
+
+private struct LuxCapsuleProgressViewStyle: ProgressViewStyle {
+    let tint: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        let fraction = min(max(configuration.fractionCompleted ?? 0, 0), 1)
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.10))
+
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(fraction > 0 ? 6 : 0, proxy.size.width * fraction))
+                    .animation(.easeOut(duration: 0.16), value: fraction)
+            }
+        }
+        .frame(height: 6)
+        .clipShape(Capsule())
+    }
+}
+
+private struct LuxFlowLayout: Layout {
+    var horizontalSpacing: CGFloat = 6
+    var verticalSpacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var maxRowWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                maxRowWidth = max(maxRowWidth, x - horizontalSpacing)
+                y += rowHeight + verticalSpacing
+                x = 0
+                rowHeight = 0
+            }
+            x += size.width + horizontalSpacing
+            rowHeight = max(rowHeight, size.height)
+            maxRowWidth = max(maxRowWidth, x - horizontalSpacing)
+        }
+
+        let resolvedWidth = proposal.width ?? maxRowWidth
+        return CGSize(width: resolvedWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let maxWidth = bounds.width
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                y += rowHeight + verticalSpacing
+                x = 0
+                rowHeight = 0
+            }
+            subview.place(
+                at: CGPoint(x: bounds.minX + x, y: bounds.minY + y),
+                proposal: ProposedViewSize(size)
+            )
+            x += size.width + horizontalSpacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
+private struct QuickActionTile: View {
+    let title: String
+    let systemImage: String
+    var tint: Color? = nil
+    var iconTint: Color = .primary
+    var isActive: Bool = false
+    var isDisabled: Bool = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 16, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isDisabled ? .secondary : iconTint)
+                    .frame(height: 18)
+
+                Text(title)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(isDisabled ? .secondary : .primary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.82)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(.rect(cornerRadius: 13, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .glassEffect(
+            .regular.tint(tint).interactive(!isDisabled),
+            in: .rect(cornerRadius: 13, style: .continuous)
+        )
+        .disabled(isDisabled)
+        .opacity(isDisabled ? 0.55 : 1.0)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+    }
+}
+
+// MARK: - 10 个 Control Center 风格状态栏可配置微件
 
 private struct ModePickerWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let pickerControlSize = preferredSegmentedControlSize
+
+        LuxPopoverCard {
             Picker(L10n.text("同步模式"), selection: $engine.syncMode) {
                 ForEach(SyncMode.allCases) { mode in
                     Text(mode.displayName).tag(mode)
@@ -46,22 +186,44 @@ private struct ModePickerWidget: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .controlSize(pickerControlSize)
 
-            HStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
                 Text(engine.syncMode.shortHint)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                Spacer()
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 4)
+
                 if engine.transitionSpeed != .off {
-                    Text(engine.transitionSpeed.displayName)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                    LuxStatusBadge(engine.transitionSpeed.displayName, tint: .secondary)
+                        .fixedSize()
                 }
             }
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var preferredSegmentedControlSize: ControlSize {
+        let labels = SyncMode.allCases.map(\.displayName)
+        let availableWidth = LuxDesignMetrics.popoverWidth - 28 - (LuxDesignMetrics.popoverCardPadding * 2)
+        let candidates: [(ControlSize, NSControl.ControlSize)] = [
+            (.regular, .regular),
+            (.small, .small),
+            (.mini, .mini)
+        ]
+
+        for (swiftUISize, nsSize) in candidates {
+            let font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: nsSize))
+            let widths = labels.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }
+            let maxWidth = widths.max() ?? 0
+            let totalWidth = widths.reduce(0, +) + CGFloat(labels.count) * 22
+            if maxWidth <= 104 && totalWidth <= availableWidth {
+                return swiftUISize
+            }
+        }
+        return .mini
     }
 }
 
@@ -69,94 +231,130 @@ private struct BuiltInBrightnessWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
-                Label(L10n.text("内置屏幕"), systemImage: "laptopcomputer")
-                    .font(.caption.weight(.semibold))
+        let isSubZero = engine.virtualSubZeroBuiltIn < 0
 
-                if engine.virtualSubZeroBuiltIn < 0 {
-                    Text(L10n.text("零下压暗"))
-                        .font(.caption2)
-                        .foregroundStyle(.purple)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.purple.opacity(0.15), in: Capsule())
+        LuxPopoverCard {
+            if isSubZero {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        titleLabel(isSubZero: true)
+                            .fixedSize()
+                        LuxStatusBadge(L10n.text("零下压暗"), tint: .purple)
+                            .fixedSize()
+                        Spacer(minLength: 4)
+                        stepAndValueCluster(isSubZero: true)
+                    }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            titleLabel(isSubZero: true)
+                            Spacer(minLength: 4)
+                            stepAndValueCluster(isSubZero: true)
+                        }
+                        LuxStatusBadge(L10n.text("零下压暗"), tint: .purple)
+                    }
                 }
-
-                Spacer()
-
-                Button {
-                    engine.stepBrightnessDown()
-                } label: {
-                    Image(systemName: "minus")
-                        .font(.caption2.weight(.bold))
-                        .frame(width: 12, height: 12)
+            } else {
+                HStack(spacing: 6) {
+                    titleLabel(isSubZero: false)
+                    Spacer(minLength: 4)
+                    stepAndValueCluster(isSubZero: false)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .help(L10n.text("到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）"))
-
-                Button {
-                    engine.stepBrightnessUp()
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.caption2.weight(.bold))
-                        .frame(width: 12, height: 12)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .disabled(engine.virtualSubZeroBuiltIn >= 0 && engine.unifiedExternalBrightness >= 0)
-                .help(L10n.text("从零下软件压暗逐步恢复（快捷键：⌥F2 / ⌃⌥↑）"))
-
-                Text(String(format: "%.0f%%", engine.effectiveBuiltInBrightness * 100))
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(engine.virtualSubZeroBuiltIn < 0 ? .purple : .secondary)
-                    .frame(width: 38, alignment: .trailing)
             }
 
-            if engine.virtualSubZeroBuiltIn < 0 {
+            if isSubZero {
                 ProgressView(value: Double(-engine.virtualSubZeroBuiltIn), total: 0.85)
-                    .progressViewStyle(.linear)
+                    .progressViewStyle(LuxCapsuleProgressViewStyle(tint: .purple))
                     .tint(.purple)
             } else {
                 ProgressView(value: Double(engine.builtInBrightness), total: 1.0)
-                    .progressViewStyle(.linear)
+                    .progressViewStyle(LuxCapsuleProgressViewStyle(tint: .secondary))
                     .tint(.secondary)
             }
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func titleLabel(isSubZero: Bool) -> some View {
+        WidgetHeaderLabel(
+            title: L10n.text("内置屏幕"),
+            systemImage: "laptopcomputer",
+            iconTint: isSubZero ? .purple : .secondary
+        )
+    }
+
+    private func stepAndValueCluster(isSubZero: Bool) -> some View {
+        HStack(spacing: 6) {
+            GlassEffectContainer(spacing: 4) {
+                HStack(spacing: 4) {
+                    Button {
+                        engine.stepBrightnessDown()
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.caption2.weight(.bold))
+                            .frame(width: 12, height: 12)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.mini)
+                    .accessibilityLabel(L10n.text("到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）"))
+                    .help(L10n.text("到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）"))
+
+                    Button {
+                        engine.stepBrightnessUp()
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.caption2.weight(.bold))
+                            .frame(width: 12, height: 12)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.mini)
+                    .disabled(engine.virtualSubZeroBuiltIn >= 0 && engine.unifiedExternalBrightness >= 0)
+                    .accessibilityLabel(L10n.text("从零下软件压暗逐步恢复（快捷键：⌥F2 / ⌃⌥↑）"))
+                    .help(L10n.text("从零下软件压暗逐步恢复（快捷键：⌥F2 / ⌃⌥↑）"))
+                }
+            }
+
+            Text(String(format: "%.0f%%", engine.effectiveBuiltInBrightness * 100))
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(isSubZero ? .purple : .secondary)
+                .lineLimit(1)
+                .frame(minWidth: 40, alignment: .trailing)
+        }
+        .fixedSize()
     }
 }
 
 private struct ExternalBrightnessWidget: View {
     @Bindable var engine: SyncEngine
+    @Namespace private var glassNamespace
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let isSubZero = engine.unifiedExternalBrightness < 0
+        let showsRestore = engine.hasManualPreviewAdjustment && engine.syncMode != .manual
+
+        LuxPopoverCard {
             HStack(spacing: 6) {
-                Label(
-                    engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"),
-                    systemImage: engine.unifiedExternalBrightness < 0 ? "moon.zzz.fill" : "sun.max.fill"
+                WidgetHeaderLabel(
+                    title: engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"),
+                    systemImage: isSubZero ? "moon.zzz.fill" : "sun.max.fill",
+                    iconTint: isSubZero ? .purple : .accentColor
                 )
-                .font(.caption.weight(.semibold))
-                .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 4)
 
-                if engine.isDraggingExternalSlider || engine.hasManualPreviewAdjustment {
-                    Text(L10n.text("微调中"))
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1)
-                        .background(.orange.opacity(0.14), in: Capsule())
+                HStack(spacing: 6) {
+                    if engine.isDraggingExternalSlider || engine.hasManualPreviewAdjustment {
+                        LuxStatusBadge(L10n.text("微调中"), tint: .orange)
+                    }
+
+                    Text("\(engine.unifiedExternalBrightness)%")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(isSubZero ? .purple : .primary)
+                        .lineLimit(1)
+                        .frame(minWidth: 40, alignment: .trailing)
                 }
-
-                Text("\(engine.unifiedExternalBrightness)%")
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(engine.unifiedExternalBrightness < 0 ? .purple : .primary)
-                    .frame(width: 42, alignment: .trailing)
+                .fixedSize()
             }
 
             Slider(
@@ -168,32 +366,51 @@ private struct ExternalBrightnessWidget: View {
                 step: 1,
                 onEditingChanged: { engine.setSliderEditing($0) }
             )
-            .tint(engine.unifiedExternalBrightness < 0 ? .purple : .accentColor)
+            .tint(isSubZero ? .purple : .accentColor)
             .controlSize(.small)
             .disabled(engine.connectedDisplay == nil && engine.unifiedExternalBrightness >= 0)
+            .accessibilityLabel(engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"))
 
             HStack(spacing: 6) {
                 Text(L10n.interpolate("硬件 {0}% · 压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
-                    .font(.caption2)
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Spacer()
-                Button(L10n.text("校准点 +")) {
-                    engine.recordCurrentCalibrationPoint()
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.mini)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .truncationMode(.tail)
 
-                if engine.hasManualPreviewAdjustment && engine.syncMode != .manual {
-                    Button(L10n.text("恢复")) {
-                        engine.resumeAutoSyncFromPreview()
+                Spacer(minLength: 4)
+
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Button(L10n.text("校准点 +")) {
+                            engine.recordCurrentCalibrationPoint()
+                        }
+                        .font(.caption2.weight(.medium))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .buttonStyle(.glassProminent)
+                        .controlSize(.mini)
+                        .glassEffectID("recordCalibrationPoint", in: glassNamespace)
+
+                        if showsRestore {
+                            Button(L10n.text("恢复")) {
+                                engine.resumeAutoSyncFromPreview()
+                            }
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .buttonStyle(.glass)
+                            .controlSize(.mini)
+                            .glassEffectID("restoreAutoSync", in: glassNamespace)
+                            .glassEffectTransition(.matchedGeometry)
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
+                    .animation(.snappy(duration: 0.22), value: showsRestore)
                 }
+                .fixedSize()
             }
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -201,41 +418,44 @@ private struct QuickActionsWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        HStack(spacing: 6) {
-            Button {
-                engine.toggleFacelight()
-            } label: {
-                Label(
-                    engine.isFacelightActive ? L10n.text("关补光") : L10n.text("补光灯"),
-                    systemImage: engine.isFacelightActive ? "flashlight.on.fill" : "flashlight.off.fill"
-                )
-                .font(.caption)
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(engine.isFacelightActive ? .yellow : nil)
-            .controlSize(.small)
+        let isFacelight = engine.isFacelightActive
+        let isExternalBlackOut = engine.activeBlackOutMode == .externalOnly
+        let isCleaningBlackOut = engine.activeBlackOutMode == .cleaningAll
 
-            Button {
-                engine.setBlackOutMode(.externalOnly)
-            } label: {
-                Label(L10n.text("外接息屏"), systemImage: "rectangle.on.rectangle.slash")
-                    .font(.caption)
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-            .disabled(engine.connectedDisplay == nil)
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                QuickActionTile(
+                    title: isFacelight ? L10n.text("关补光") : L10n.text("补光灯"),
+                    systemImage: isFacelight ? "flashlight.on.fill" : "flashlight.off.fill",
+                    tint: isFacelight ? .yellow.opacity(0.38) : nil,
+                    iconTint: isFacelight ? .orange : .primary,
+                    isActive: isFacelight
+                ) {
+                    engine.toggleFacelight()
+                }
 
-            Button {
-                engine.setBlackOutMode(.cleaningAll)
-            } label: {
-                Label(L10n.text("清洁黑屏"), systemImage: "sparkles")
-                    .font(.caption)
-                    .frame(maxWidth: .infinity)
+                QuickActionTile(
+                    title: L10n.text("外接息屏"),
+                    systemImage: "rectangle.on.rectangle.slash",
+                    tint: isExternalBlackOut ? Color.accentColor.opacity(0.28) : nil,
+                    iconTint: isExternalBlackOut ? .accentColor : .primary,
+                    isActive: isExternalBlackOut,
+                    isDisabled: engine.connectedDisplay == nil
+                ) {
+                    engine.setBlackOutMode(.externalOnly)
+                }
+
+                QuickActionTile(
+                    title: L10n.text("清洁黑屏"),
+                    systemImage: "sparkles",
+                    tint: isCleaningBlackOut ? Color.accentColor.opacity(0.28) : nil,
+                    iconTint: isCleaningBlackOut ? .accentColor : .primary,
+                    isActive: isCleaningBlackOut
+                ) {
+                    engine.setBlackOutMode(.cleaningAll)
+                }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -244,19 +464,38 @@ private struct ContrastWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Label(L10n.text("对比度"), systemImage: "circle.lefthalf.filled")
-                    .font(.caption.weight(.medium))
-                Toggle(L10n.text("联动"), isOn: $engine.linkContrastToBrightness)
-                    .toggleStyle(.checkbox)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text("\(engine.externalContrast)%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+        LuxPopoverCard {
+            HStack(spacing: 6) {
+                WidgetHeaderLabel(
+                    title: L10n.text("对比度"),
+                    systemImage: "circle.lefthalf.filled",
+                    iconTint: .secondary
+                )
+
+                Spacer(minLength: 4)
+
+                HStack(spacing: 6) {
+                    HStack(spacing: 4) {
+                        Text(L10n.text("联动"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+
+                        Toggle(L10n.text("联动"), isOn: $engine.linkContrastToBrightness)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+
+                    Text("\(engine.externalContrast)%")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(engine.connectedDisplay == nil ? .secondary : .primary)
+                        .lineLimit(1)
+                        .frame(minWidth: 36, alignment: .trailing)
+                }
+                .fixedSize()
             }
+
             Slider(
                 value: Binding(
                     get: { Double(engine.externalContrast) },
@@ -267,9 +506,8 @@ private struct ContrastWidget: View {
             )
             .controlSize(.small)
             .disabled(engine.connectedDisplay == nil)
+            .accessibilityLabel(L10n.text("对比度"))
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -277,15 +515,27 @@ private struct VolumeWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Label(L10n.text("显示器音量"), systemImage: "speaker.wave.2")
-                    .font(.caption.weight(.medium))
-                Spacer()
+        let isSupported = engine.connectedDisplay?.supportsVolume == true
+        let iconName = engine.externalVolume == 0 ? "speaker.slash" : "speaker.wave.2"
+
+        LuxPopoverCard {
+            HStack(spacing: 6) {
+                WidgetHeaderLabel(
+                    title: L10n.text("显示器音量"),
+                    systemImage: iconName,
+                    iconTint: engine.externalVolume == 0 ? .secondary : .accentColor
+                )
+
+                Spacer(minLength: 4)
+
                 Text("\(engine.externalVolume)%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(isSupported ? .primary : .secondary)
+                    .lineLimit(1)
+                    .frame(minWidth: 36, alignment: .trailing)
+                    .fixedSize()
             }
+
             Slider(
                 value: Binding(
                     get: { Double(engine.externalVolume) },
@@ -295,10 +545,9 @@ private struct VolumeWidget: View {
                 step: 1
             )
             .controlSize(.small)
-            .disabled(engine.connectedDisplay?.supportsVolume != true)
+            .disabled(!isSupported)
+            .accessibilityLabel(L10n.text("显示器音量"))
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -306,34 +555,49 @@ private struct NightModeWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Label(L10n.text("夜间护眼暖色"), systemImage: "eye")
-                    .font(.caption.weight(.medium))
-                Spacer()
-                Text("\(engine.nightModeWarmth)%")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                Toggle("", isOn: $engine.isNightModeEnabled)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-            }
+        LuxPopoverCard {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    WidgetHeaderLabel(
+                        title: L10n.text("夜间护眼暖色"),
+                        systemImage: "eye",
+                        iconTint: engine.isNightModeEnabled ? .orange : .secondary
+                    )
 
-            if engine.isNightModeEnabled {
-                Slider(
-                    value: Binding(
-                        get: { Double(engine.nightModeWarmth) },
-                        set: { engine.nightModeWarmth = Int($0.rounded()) }
-                    ),
-                    in: 0...100,
-                    step: 1
-                )
-                .controlSize(.small)
+                    Spacer(minLength: 4)
+
+                    HStack(spacing: 6) {
+                        Text("\(engine.nightModeWarmth)%")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(engine.isNightModeEnabled ? .orange : .secondary)
+                            .lineLimit(1)
+                            .frame(minWidth: 36, alignment: .trailing)
+
+                        Toggle(L10n.text("夜间护眼暖色"), isOn: $engine.isNightModeEnabled)
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                    }
+                    .fixedSize()
+                }
+
+                if engine.isNightModeEnabled {
+                    Slider(
+                        value: Binding(
+                            get: { Double(engine.nightModeWarmth) },
+                            set: { engine.nightModeWarmth = Int($0.rounded()) }
+                        ),
+                        in: 0...100,
+                        step: 1
+                    )
+                    .tint(.orange)
+                    .controlSize(.small)
+                    .accessibilityLabel(L10n.text("暖色强度"))
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             }
+            .animation(.snappy(duration: 0.22), value: engine.isNightModeEnabled)
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -341,24 +605,32 @@ private struct PresetsCompactWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Label(L10n.text("场景预设"), systemImage: "wand.and.stars")
-                .font(.caption.weight(.medium))
+        LuxPopoverCard {
+            WidgetHeaderLabel(
+                title: L10n.text("场景预设"),
+                systemImage: "wand.and.stars",
+                iconTint: .accentColor
+            )
+
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(engine.presetStore.presets) { preset in
-                        Button(preset.displayName) {
-                            engine.applyPreset(preset)
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        ForEach(engine.presetStore.presets) { preset in
+                            Button(preset.displayName) {
+                                engine.applyPreset(preset)
+                            }
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
                         }
-                        .font(.caption2)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
                     }
+                    .padding(.vertical, 2)
                 }
             }
+            .scrollEdgeEffectStyle(.soft, for: [.leading, .trailing])
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -366,31 +638,53 @@ private struct InputSourceCompactWidget: View {
     @Bindable var engine: SyncEngine
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Label(L10n.text("输入源"), systemImage: "cable.connector")
-                    .font(.caption.weight(.medium))
-                Spacer()
+        LuxPopoverCard {
+            HStack(spacing: 6) {
+                WidgetHeaderLabel(
+                    title: L10n.text("输入源"),
+                    systemImage: "cable.connector",
+                    iconTint: .secondary
+                )
+
+                Spacer(minLength: 4)
+
                 Text(InputSourceOption.label(for: engine.externalInputSource))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(engine.connectedDisplay == nil ? .secondary : .primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            HStack(spacing: 5) {
-                ForEach(InputSourceOption.allCases) { option in
-                    let isSelected = engine.externalInputSource == Int(option.rawValue)
-                    Button(option.displayName) {
-                        engine.switchInputSource(option)
+
+            GlassEffectContainer(spacing: 6) {
+                LuxFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                    ForEach(InputSourceOption.allCases) { option in
+                        let isSelected = engine.externalInputSource == Int(option.rawValue)
+                        inputPill(for: option, isSelected: isSelected)
                     }
-                    .font(.caption2)
-                    .buttonStyle(.bordered)
-                    .tint(isSelected ? .accentColor : nil)
-                    .controlSize(.mini)
-                    .disabled(engine.connectedDisplay == nil)
                 }
             }
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder
+    private func inputPill(for option: InputSourceOption, isSelected: Bool) -> some View {
+        let base = Button(option.displayName) {
+            engine.switchInputSource(option)
+        }
+        .font(.caption2.weight(.medium))
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .controlSize(.small)
+        .disabled(engine.connectedDisplay == nil)
+
+        if isSelected {
+            base
+                .buttonStyle(.glassProminent)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            base
+                .buttonStyle(.glass)
+        }
     }
 }
 
@@ -399,37 +693,96 @@ private struct MiniCurveWidget: View {
 
     var body: some View {
         let samples = engine.calibrationStore.sampledCurvePoints(steps: 44, from: CalibrationPoint.minBuiltIn)
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Label(L10n.text("映射曲线"), systemImage: "chart.xyaxis.line")
-                    .font(.caption.weight(.medium))
-                Spacer()
-                Text(L10n.interpolate("{0} · {1}点", engine.calibrationStore.curveMode.displayName, engine.calibrationStore.points.count))
-                    .font(.caption2)
+        let summaryText = L10n.interpolate(
+            "{0} · {1}点",
+            engine.calibrationStore.curveMode.displayName,
+            engine.calibrationStore.points.count
+        )
+        let currentX = Double(engine.effectiveBuiltInBrightness * 100)
+        let currentY = Double(engine.unifiedExternalBrightness)
+        let chartShape = ConcentricRectangle(
+            corners: .concentric(minimum: .fixed(LuxDesignMetrics.innerMinimumRadius)),
+            isUniform: true
+        )
+
+        LuxPopoverCard {
+            HStack(spacing: 6) {
+                WidgetHeaderLabel(
+                    title: L10n.text("映射曲线"),
+                    systemImage: "chart.xyaxis.line",
+                    iconTint: .accentColor
+                )
+
+                Spacer(minLength: 4)
+
+                Text(summaryText)
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
+
             Chart {
+                RuleMark(x: .value(L10n.text("零点"), 0))
+                    .foregroundStyle(.secondary.opacity(0.35))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+
+                RuleMark(y: .value(L10n.text("零点"), 0))
+                    .foregroundStyle(.purple.opacity(0.4))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+
                 ForEach(samples) { pt in
+                    AreaMark(
+                        x: .value(L10n.text("内屏"), pt.x),
+                        yStart: .value(L10n.text("零基准"), 0),
+                        yEnd: .value(L10n.text("外屏"), pt.y),
+                        series: .value(L10n.text("序列"), L10n.text("曲线"))
+                    )
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color.accentColor.opacity(0.18), Color.purple.opacity(0.10)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+
                     LineMark(
                         x: .value(L10n.text("内屏"), pt.x),
-                        y: .value(L10n.text("外屏"), pt.y)
+                        y: .value(L10n.text("外屏"), pt.y),
+                        series: .value(L10n.text("序列"), L10n.text("曲线"))
                     )
                     .foregroundStyle(Color.accentColor)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
+
                 PointMark(
-                    x: .value(L10n.text("当前内屏"), Double(engine.effectiveBuiltInBrightness * 100)),
-                    y: .value(L10n.text("当前外屏"), Double(engine.unifiedExternalBrightness))
+                    x: .value(L10n.text("当前内屏"), currentX),
+                    y: .value(L10n.text("当前外屏"), currentY)
+                )
+                .foregroundStyle(.orange.opacity(0.28))
+                .symbolSize(130)
+
+                PointMark(
+                    x: .value(L10n.text("当前内屏"), currentX),
+                    y: .value(L10n.text("当前外屏"), currentY)
                 )
                 .foregroundStyle(.orange)
-                .symbolSize(42)
+                .symbolSize(44)
             }
             .chartXScale(domain: -85...100)
             .chartYScale(domain: -85...100)
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
-            .frame(height: 68)
+            .frame(height: 72)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(Color.primary.opacity(0.03), in: chartShape)
+            .overlay(
+                chartShape.stroke(Color.primary.opacity(0.06), lineWidth: 0.5)
+            )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.text("映射曲线预览图"))
+            .accessibilityValue(summaryText)
         }
-        .padding(9)
-        .background(.quaternary.opacity(0.32), in: RoundedRectangle(cornerRadius: 10))
     }
 }
