@@ -74,6 +74,7 @@ struct MainSettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     LuxDisplayConnectionPill(display: engine.connectedDisplay)
+                        .id(activeLanguage)
                         .frame(maxWidth: 210)
                 }
 

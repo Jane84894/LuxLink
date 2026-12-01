@@ -107,7 +107,7 @@ struct DisplayManagementTabView: View {
 
             HStack(alignment: .top, spacing: 16) {
                 LuxSliderRow(
-                    title: L10n.interpolate("白天亮度 {0}%", engine.schedule.dayBrightness),
+                    title: scheduleSliderTitle(for: "白天亮度 {0}%"),
                     valueText: "\(engine.schedule.dayBrightness)%",
                     value: Binding(
                         get: { Double(engine.schedule.dayBrightness) },
@@ -119,7 +119,7 @@ struct DisplayManagementTabView: View {
                 )
 
                 LuxSliderRow(
-                    title: L10n.interpolate("夜晚亮度 {0}%", engine.schedule.nightBrightness),
+                    title: scheduleSliderTitle(for: "夜晚亮度 {0}%"),
                     valueText: "\(engine.schedule.nightBrightness)%",
                     value: Binding(
                         get: { Double(engine.schedule.nightBrightness) },
@@ -208,6 +208,12 @@ struct DisplayManagementTabView: View {
         let h = (minutes / 60) % 24
         let m = minutes % 60
         return String(format: "%02d:%02d", h, m)
+    }
+
+    private func scheduleSliderTitle(for key: String) -> String {
+        L10n.render(L10n.text(key), arguments: [""])
+            .replacingOccurrences(of: "%", with: "")
+            .trimmingCharacters(in: .whitespaces)
     }
 }
 
