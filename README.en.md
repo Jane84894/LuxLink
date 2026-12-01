@@ -4,6 +4,16 @@
 
 LuxLink is a macOS menu bar app that adjusts an external monitor’s hardware backlight to follow your MacBook’s built-in display. You can also dim on a day and night schedule or control the external monitor manually.
 
+## Screenshots
+
+**Main Settings**
+
+![LuxLink Main Settings showing sync modes, display brightness, and transition settings](docs/screenshots/main-settings-en.png)
+
+**Brightness Calibration**
+
+![LuxLink brightness mapping curve with calibration points for the built-in and external displays](docs/screenshots/brightness-calibration-en.png)
+
 ## Features
 
 - **Brightness sync.** A custom calibration curve maps the MacBook’s brightness to the external monitor so you can match how the screens look at both low and high brightness. Transition speed and easing are adjustable.

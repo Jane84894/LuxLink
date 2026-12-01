@@ -4,6 +4,16 @@
 
 LuxLink 是一款 macOS 菜单栏工具，可让外接显示器的硬件背光跟随 MacBook 内置屏幕亮度。也可以按昼夜定时调光，或手动控制外接屏。
 
+## 软件截图
+
+**同步与详细参数**
+
+![LuxLink 主设置中的同步模式、双屏亮度和过渡参数](docs/screenshots/main-settings-zh.png)
+
+**双屏校准曲线**
+
+![LuxLink 的内外屏亮度映射曲线和校准锚点](docs/screenshots/brightness-calibration-zh.png)
+
 ## 主要功能
 
 - **双屏亮度联动**。用自定义校准曲线把 MacBook 内屏亮度映射到外接屏，分别校准低亮和高亮时的观感。可调节过渡速度和缓动曲线。
