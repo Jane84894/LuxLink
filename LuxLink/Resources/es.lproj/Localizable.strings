@@ -142,6 +142,7 @@
 "当前内屏" = "Brillo integrado actual";
 "当前外屏" = "Brillo externo actual";
 "当前未检测到外接显示器 DDC/CI 通道" = "No se detectó ninguna conexión DDC/CI con la pantalla externa";
+"当前状态" = "Estado actual";
 "当前状态栏卡片已全部隐藏" = "Todos los controles de la barra de menús están ocultos";
 "当前状态栏呈现顺序：" = "Orden actual del menú";
 "影音高对比" = "Multimedia con alto contraste";

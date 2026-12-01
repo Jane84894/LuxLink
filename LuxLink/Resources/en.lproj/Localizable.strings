@@ -142,6 +142,7 @@
 "当前内屏" = "Current Built-in Brightness";
 "当前外屏" = "Current External Brightness";
 "当前未检测到外接显示器 DDC/CI 通道" = "No external display DDC/CI connection detected";
+"当前状态" = "Current Status";
 "当前状态栏卡片已全部隐藏" = "All menu bar controls are hidden";
 "当前状态栏呈现顺序：" = "Current menu order";
 "影音高对比" = "High Contrast Media";
