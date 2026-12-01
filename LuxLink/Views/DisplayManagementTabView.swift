@@ -85,9 +85,14 @@ struct DisplayManagementTabView: View {
                 Text(L10n.interpolate("白天起点 {0}", formatMinutes(engine.schedule.dayStartMinute)))
                     .font(.subheadline.monospacedDigit().weight(.medium))
                 Spacer(minLength: 8)
-                Stepper("", value: $engine.schedule.dayStartMinute, in: 300...720, step: 30)
-                    .labelsHidden()
-                    .controlSize(.small)
+                Stepper(
+                    L10n.interpolate("白天起点 {0}", formatMinutes(engine.schedule.dayStartMinute)),
+                    value: $engine.schedule.dayStartMinute,
+                    in: 300...720,
+                    step: 30
+                )
+                .labelsHidden()
+                .controlSize(.small)
             }
 
             Divider()
@@ -97,9 +102,14 @@ struct DisplayManagementTabView: View {
                 Text(L10n.interpolate("夜晚起点 {0}", formatMinutes(engine.schedule.nightStartMinute)))
                     .font(.subheadline.monospacedDigit().weight(.medium))
                 Spacer(minLength: 8)
-                Stepper("", value: $engine.schedule.nightStartMinute, in: 960...1380, step: 30)
-                    .labelsHidden()
-                    .controlSize(.small)
+                Stepper(
+                    L10n.interpolate("夜晚起点 {0}", formatMinutes(engine.schedule.nightStartMinute)),
+                    value: $engine.schedule.nightStartMinute,
+                    in: 960...1380,
+                    step: 30
+                )
+                .labelsHidden()
+                .controlSize(.small)
             }
 
             Divider()

@@ -18,6 +18,8 @@
 "• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save" = "• Comandos de Terminal: luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save";
 "一键切换 HDMI / DisplayPort / USB-C" = "Cambia entre HDMI, DisplayPort y USB-C";
 "上次保存：{0}" = "Último guardado: {0}";
+"上移" = "Subir";
+"下移" = "Bajar";
 "串行队列防闪烁最小写周期（安全下限 80 ms）" = "Tiempo mínimo entre escrituras para evitar parpadeos. El límite inferior es de 80 ms.";
 "主屏" = "Pantalla principal";
 "主设置" = "Ajustes";
@@ -52,6 +54,7 @@
 "分辨率与多屏配置" = "Resolución y disposición de pantallas";
 "切换显示模式失败" = "No se pudo cambiar el modo de pantalla";
 "删除此校准点" = "Eliminar este punto de calibración";
+"删除预设" = "Eliminar ajuste preestablecido";
 "到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）" = "Atenuar por debajo del 0 % (atajo: ⌥F1 / ⌃⌥↓)";
 "原生 HDMI (0xB7)" = "HDMI nativo (0xB7)";
 "双向 DDC/CI 读取" = "Lectura bidireccional por DDC/CI";
@@ -265,6 +268,7 @@
 "错误：未检测到支持 DDC/CI 的外接显示器。\n" = "Error: No se detectó ninguna pantalla externa compatible con DDC/CI.\n";
 "锚点({0})" = "Puntos ({0})";
 "镜像双屏" = "Duplicar pantallas";
+"隐藏提示" = "Cerrar";
 "零下压暗" = "Atenuación bajo cero";
 "零下夜用" = "Atenuación nocturna bajo cero";
 "零下软件压暗单步步幅" = "Paso de atenuación bajo cero";

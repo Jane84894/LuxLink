@@ -6,6 +6,7 @@ import SwiftUI
 struct MenuBarWidgetRenderer: View {
     let componentID: MenuBarComponentID
     @Bindable var engine: SyncEngine
+    var usesCardContainer: Bool = true
 
     var body: some View {
         switch componentID {
@@ -18,9 +19,9 @@ struct MenuBarWidgetRenderer: View {
         case .quickActions:
             QuickActionsWidget(engine: engine)
         case .contrast:
-            ContrastWidget(engine: engine)
+            ContrastWidget(engine: engine, usesCardContainer: usesCardContainer)
         case .volume:
-            VolumeWidget(engine: engine)
+            VolumeWidget(engine: engine, usesCardContainer: usesCardContainer)
         case .nightMode:
             NightModeWidget(engine: engine)
         case .presets:
@@ -154,6 +155,7 @@ private struct QuickActionTile: View {
                     .minimumScaleFactor(0.82)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .opacity(isDisabled ? 0.55 : 1.0)
             .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -165,7 +167,6 @@ private struct QuickActionTile: View {
             in: .rect(cornerRadius: 13, style: .continuous)
         )
         .disabled(isDisabled)
-        .opacity(isDisabled ? 0.55 : 1.0)
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
@@ -462,9 +463,20 @@ private struct QuickActionsWidget: View {
 
 private struct ContrastWidget: View {
     @Bindable var engine: SyncEngine
+    var usesCardContainer: Bool = true
 
     var body: some View {
-        LuxPopoverCard {
+        if usesCardContainer {
+            LuxPopoverCard {
+                content
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 WidgetHeaderLabel(
                     title: L10n.text("对比度"),
@@ -475,17 +487,14 @@ private struct ContrastWidget: View {
                 Spacer(minLength: 4)
 
                 HStack(spacing: 6) {
-                    HStack(spacing: 4) {
+                    Toggle(isOn: $engine.linkContrastToBrightness) {
                         Text(L10n.text("联动"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
-
-                        Toggle(L10n.text("联动"), isOn: $engine.linkContrastToBrightness)
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                            .controlSize(.mini)
                     }
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
 
                     Text("\(engine.externalContrast)%")
                         .font(.caption.monospacedDigit().weight(.semibold))
@@ -513,12 +522,23 @@ private struct ContrastWidget: View {
 
 private struct VolumeWidget: View {
     @Bindable var engine: SyncEngine
+    var usesCardContainer: Bool = true
 
     var body: some View {
+        if usesCardContainer {
+            LuxPopoverCard {
+                content
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         let isSupported = engine.connectedDisplay?.supportsVolume == true
         let iconName = engine.externalVolume == 0 ? "speaker.slash" : "speaker.wave.2"
 
-        LuxPopoverCard {
+        return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 WidgetHeaderLabel(
                     title: L10n.text("显示器音量"),

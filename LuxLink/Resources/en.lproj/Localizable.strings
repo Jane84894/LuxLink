@@ -18,6 +18,8 @@
 "• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save" = "• Terminal commands: luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save";
 "一键切换 HDMI / DisplayPort / USB-C" = "Switch between HDMI, DisplayPort, and USB-C";
 "上次保存：{0}" = "Last saved: {0}";
+"上移" = "Move Up";
+"下移" = "Move Down";
 "串行队列防闪烁最小写周期（安全下限 80 ms）" = "Minimum time between writes to prevent flicker. The lower limit is 80 ms.";
 "主屏" = "Main Display";
 "主设置" = "Main Settings";
@@ -52,6 +54,7 @@
 "分辨率与多屏配置" = "Resolution and Display Arrangement";
 "切换显示模式失败" = "Couldn’t change display mode";
 "删除此校准点" = "Delete this calibration point";
+"删除预设" = "Delete Preset";
 "到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）" = "Dim below 0% (shortcut: ⌥F1 / ⌃⌥↓)";
 "原生 HDMI (0xB7)" = "Native HDMI (0xB7)";
 "双向 DDC/CI 读取" = "Two-Way DDC/CI Readback";
@@ -265,6 +268,7 @@
 "错误：未检测到支持 DDC/CI 的外接显示器。\n" = "Error: No DDC/CI-compatible external display detected.\n";
 "锚点({0})" = "Points ({0})";
 "镜像双屏" = "Mirror Displays";
+"隐藏提示" = "Dismiss";
 "零下压暗" = "Below-Zero Dimming";
 "零下夜用" = "Below Zero at Night";
 "零下软件压暗单步步幅" = "Below-zero dimming step size";

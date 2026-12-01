@@ -35,6 +35,15 @@ struct MainSettingsView: View {
     @State private var selectedCategory: MainSettingsCategory = .syncAndParams
     @State private var dismissedSavedDate: Date?
 
+    init(
+        engine: SyncEngine,
+        updateWindowTitle: @escaping (AppLanguage) -> Void
+    ) {
+        self.engine = engine
+        self.updateWindowTitle = updateWindowTitle
+        self._dismissedSavedDate = State(initialValue: engine.lastSavedConfigDate)
+    }
+
     var body: some View {
         let activeLanguage = AppLanguage.resolve(language)
 
@@ -153,6 +162,7 @@ struct MainSettingsView: View {
                 tint: .accentColor,
                 onDismiss: {
                     withAnimation(.snappy(duration: 0.2)) {
+                        dismissedSavedDate = engine.lastSavedConfigDate
                         engine.clearStatusNote()
                     }
                 }
@@ -195,9 +205,13 @@ struct MainSettingsView: View {
                     systemImage: "wrench.and.screwdriver",
                     iconTint: .accentColor
                 ) {
-                    MenuBarWidgetRenderer(componentID: .contrast, engine: engine)
-                    MenuBarWidgetRenderer(componentID: .volume, engine: engine)
-                    MenuBarWidgetRenderer(componentID: .quickActions, engine: engine)
+                    MenuBarWidgetRenderer(componentID: .contrast, engine: engine, usesCardContainer: false)
+                    Divider()
+                        .opacity(0.6)
+                    MenuBarWidgetRenderer(componentID: .volume, engine: engine, usesCardContainer: false)
+                    Divider()
+                        .opacity(0.6)
+                    MenuBarWidgetRenderer(componentID: .quickActions, engine: engine, usesCardContainer: false)
                 }
             }
         case .displaysAndClock:

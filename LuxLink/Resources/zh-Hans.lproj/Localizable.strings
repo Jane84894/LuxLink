@@ -18,6 +18,8 @@
 "• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save" = "• 命令行终端控制：luxlink status | luxlink set brightness 55 | luxlink step down | luxlink settings | luxlink save";
 "一键切换 HDMI / DisplayPort / USB-C" = "一键切换 HDMI / DisplayPort / USB-C";
 "上次保存：{0}" = "上次保存：{0}";
+"上移" = "上移";
+"下移" = "下移";
 "串行队列防闪烁最小写周期（安全下限 80 ms）" = "串行队列防闪烁最小写周期（安全下限 80 ms）";
 "主屏" = "主屏";
 "主设置" = "主设置";
@@ -52,6 +54,7 @@
 "分辨率与多屏配置" = "分辨率与多屏配置";
 "切换显示模式失败" = "切换显示模式失败";
 "删除此校准点" = "删除此校准点";
+"删除预设" = "删除预设";
 "到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）" = "到达 0% 后进入零下压暗（快捷键：⌥F1 / ⌃⌥↓）";
 "原生 HDMI (0xB7)" = "原生 HDMI (0xB7)";
 "双向 DDC/CI 读取" = "双向 DDC/CI 读取";
@@ -265,6 +268,7 @@
 "错误：未检测到支持 DDC/CI 的外接显示器。\n" = "错误：未检测到支持 DDC/CI 的外接显示器。\n";
 "锚点({0})" = "锚点({0})";
 "镜像双屏" = "镜像双屏";
+"隐藏提示" = "隐藏提示";
 "零下压暗" = "零下压暗";
 "零下夜用" = "零下夜用";
 "零下软件压暗单步步幅" = "零下软件压暗单步步幅";

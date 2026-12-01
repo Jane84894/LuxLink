@@ -178,6 +178,8 @@ struct LuxSliderRow: View {
                 Text(valueText)
                     .font(.subheadline.monospacedDigit().weight(.semibold))
                     .foregroundStyle(isEnabled ? tint : .secondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             Slider(
@@ -188,6 +190,8 @@ struct LuxSliderRow: View {
             )
             .tint(tint)
             .controlSize(.small)
+            .accessibilityLabel(title)
+            .accessibilityValue(valueText)
         }
     }
 }
@@ -337,6 +341,7 @@ struct LuxSelectableTile<Content: View>: View {
                 .opacity(isEnabled ? 1 : 0.55)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
         .onHover { hovering in
             isHovered = hovering
         }
@@ -384,6 +389,7 @@ struct LuxFloatingToast: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.text("隐藏提示"))
             }
         }
         .padding(.leading, 12)

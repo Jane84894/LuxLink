@@ -76,6 +76,8 @@ struct ColorAndPresetTabView: View {
                                     .contentShape(Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("\(L10n.text("删除预设")): \(preset.displayName)")
+                            .help(L10n.text("删除预设"))
                         }
                     }
                 }
@@ -245,6 +247,8 @@ struct ColorAndPresetTabView: View {
                     )
                     .tint(channel.color)
                     .controlSize(.small)
+                    .accessibilityLabel(channel.title)
+                    .accessibilityValue("\(channel.value)")
 
                     Text("\(channel.value)")
                         .font(.caption.monospacedDigit().weight(.semibold))

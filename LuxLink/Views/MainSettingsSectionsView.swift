@@ -486,6 +486,8 @@ struct MenuBarLayoutSettingsSection: View {
                     .buttonStyle(.glass)
                     .controlSize(.mini)
                     .disabled(index == 0)
+                    .accessibilityLabel(L10n.text("上移"))
+                    .help(L10n.text("上移"))
 
                     Button {
                         withAnimation(.snappy(duration: 0.2)) {
@@ -499,6 +501,8 @@ struct MenuBarLayoutSettingsSection: View {
                     .buttonStyle(.glass)
                     .controlSize(.mini)
                     .disabled(index == totalCount - 1)
+                    .accessibilityLabel(L10n.text("下移"))
+                    .help(L10n.text("下移"))
                 }
             }
 
@@ -691,6 +695,8 @@ private struct CalibrationValueColumn: View {
             )
             .tint(tint)
             .controlSize(.small)
+            .accessibilityLabel(title)
+            .accessibilityValue("\(value)%")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -706,6 +712,7 @@ struct ConfigAndSystemSettingsSection: View {
     @State private var showResetConfirmation = false
     @State private var importExportFeedback: String?
     @State private var copiedCLICommand = false
+    @State private var copyResetTask: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
@@ -892,11 +899,13 @@ struct ConfigAndSystemSettingsSection: View {
     private func copyCLICommand() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(Self.sampleCLICommand, forType: .string)
+        copyResetTask?.cancel()
         withAnimation(.snappy(duration: 0.2)) {
             copiedCLICommand = true
         }
-        Task { @MainActor in
+        copyResetTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
             withAnimation(.snappy(duration: 0.2)) {
                 copiedCLICommand = false
             }
