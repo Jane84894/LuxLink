@@ -35,9 +35,9 @@ public struct OSDItemState: Equatable, Sendable {
 /// 在所有在线显示器顶部同步弹出轻量级无焦点毛玻璃亮度条的控制器
 @MainActor
 public final class BrightnessOSDController {
-    private static let panelWidth: CGFloat = 268
-    private static let panelHeight: CGFloat = 38
-    private static let topMargin: CGFloat = 10
+    private static let panelWidth: CGFloat = 280
+    private static let panelHeight: CGFloat = 40
+    private static let topMargin: CGFloat = 12
     nonisolated public static let defaultHideDelay: TimeInterval = 1.55
 
     private var panels: [CGDirectDisplayID: OSDHUDPanel] = [:]
@@ -221,10 +221,11 @@ private final class OSDHUDPanel: NSPanel {
     }
 }
 
-/// 毛玻璃胶囊视图：显示屏幕图标 + 名称 + 进度条 + 百分比
+/// 液态玻璃胶囊视图：显示屏幕图标 + 名称 + 进度条 + 百分比
 @MainActor
 private final class OSDPillContentView: NSView {
-    private let blurView = NSVisualEffectView()
+    private let glassView = NSGlassEffectView()
+    private let contentContainer = NSView()
     private let iconView = NSImageView()
     private let titleLabel = NSTextField(labelWithString: "")
     private let valueLabel = NSTextField(labelWithString: "")
@@ -245,11 +246,16 @@ private final class OSDPillContentView: NSView {
 
     override func layout() {
         super.layout()
-        blurView.frame = bounds
+        glassView.cornerRadius = bounds.height / 2
         layoutTrackGeometry()
         if let lastAppliedState {
-            updateFillWidth(progress: lastAppliedState.progress, animated: false)
+            updateFillWidth(progress: lastAppliedState.progress, animated: false, ensureLayout: false)
         }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyAdaptiveLayerColors()
     }
 
     func apply(state: OSDItemState) {
@@ -266,35 +272,29 @@ private final class OSDPillContentView: NSView {
             let config = NSImage.SymbolConfiguration(pointSize: 12.5, weight: .semibold)
             iconView.image = symbol.withSymbolConfiguration(config)
         }
-        iconView.contentTintColor = state.isSubZero ? NSColor.systemPurple : NSColor.labelColor.withAlphaComponent(0.92)
+        let foregroundTint = state.isSubZero ? NSColor.systemPurple : NSColor.labelColor.withAlphaComponent(0.92)
+        iconView.contentTintColor = foregroundTint
 
         titleLabel.stringValue = state.title
         valueLabel.stringValue = state.valueText
-        valueLabel.textColor = state.isSubZero ? NSColor.systemPurple : NSColor.labelColor.withAlphaComponent(0.92)
+        valueLabel.textColor = foregroundTint
 
-        fillLayer.backgroundColor = (
-            state.isSubZero
-                ? NSColor.systemPurple.withAlphaComponent(0.92)
-                : NSColor.labelColor.withAlphaComponent(0.90)
-        ).cgColor
+        glassView.tintColor = state.isSubZero ? NSColor.systemPurple.withAlphaComponent(0.24) : nil
 
         let shouldAnimateFill = lastAppliedState != nil
         lastAppliedState = state
-        updateFillWidth(progress: state.progress, animated: shouldAnimateFill)
+        applyAdaptiveLayerColors()
+        updateFillWidth(progress: state.progress, animated: shouldAnimateFill, ensureLayout: true)
     }
 
     private func setupSubviews() {
-        blurView.translatesAutoresizingMaskIntoConstraints = false
-        blurView.material = .hudWindow
-        blurView.blendingMode = .behindWindow
-        blurView.state = .active
-        blurView.wantsLayer = true
-        blurView.layer?.cornerRadius = frame.height / 2
-        blurView.layer?.cornerCurve = .continuous
-        blurView.layer?.masksToBounds = true
-        blurView.layer?.borderWidth = 0.75
-        blurView.layer?.borderColor = NSColor.white.withAlphaComponent(0.22).cgColor
-        addSubview(blurView)
+        glassView.translatesAutoresizingMaskIntoConstraints = false
+        glassView.style = .regular
+        glassView.cornerRadius = frame.height / 2
+
+        contentContainer.translatesAutoresizingMaskIntoConstraints = false
+        glassView.contentView = contentContainer
+        addSubview(glassView)
 
         iconView.translatesAutoresizingMaskIntoConstraints = false
         iconView.imageScaling = .scaleProportionallyDown
@@ -315,43 +315,59 @@ private final class OSDPillContentView: NSView {
         trackContainer.wantsLayer = true
         trackContainer.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        trackLayer.backgroundColor = NSColor.labelColor.withAlphaComponent(0.16).cgColor
         trackLayer.masksToBounds = true
         trackContainer.layer?.addSublayer(trackLayer)
 
         fillLayer.masksToBounds = true
         trackLayer.addSublayer(fillLayer)
 
-        blurView.addSubview(iconView)
-        blurView.addSubview(titleLabel)
-        blurView.addSubview(trackContainer)
-        blurView.addSubview(valueLabel)
+        applyAdaptiveLayerColors()
+
+        contentContainer.addSubview(iconView)
+        contentContainer.addSubview(titleLabel)
+        contentContainer.addSubview(trackContainer)
+        contentContainer.addSubview(valueLabel)
 
         NSLayoutConstraint.activate([
-            blurView.leadingAnchor.constraint(equalTo: leadingAnchor),
-            blurView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            blurView.topAnchor.constraint(equalTo: topAnchor),
-            blurView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            glassView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glassView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            glassView.topAnchor.constraint(equalTo: topAnchor),
+            glassView.bottomAnchor.constraint(equalTo: bottomAnchor),
 
-            iconView.leadingAnchor.constraint(equalTo: blurView.leadingAnchor, constant: 13),
-            iconView.centerYAnchor.constraint(equalTo: blurView.centerYAnchor),
+            iconView.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor, constant: 14),
+            iconView.centerYAnchor.constraint(equalTo: contentContainer.centerYAnchor),
             iconView.widthAnchor.constraint(equalToConstant: 15),
             iconView.heightAnchor.constraint(equalToConstant: 15),
 
             titleLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 6),
-            titleLabel.centerYAnchor.constraint(equalTo: blurView.centerYAnchor),
+            titleLabel.centerYAnchor.constraint(equalTo: contentContainer.centerYAnchor),
             titleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: 66),
 
             trackContainer.leadingAnchor.constraint(equalTo: titleLabel.trailingAnchor, constant: 8),
-            trackContainer.centerYAnchor.constraint(equalTo: blurView.centerYAnchor),
+            trackContainer.centerYAnchor.constraint(equalTo: contentContainer.centerYAnchor),
             trackContainer.heightAnchor.constraint(equalToConstant: 6),
             trackContainer.widthAnchor.constraint(greaterThanOrEqualToConstant: 88),
 
             valueLabel.leadingAnchor.constraint(equalTo: trackContainer.trailingAnchor, constant: 8),
-            valueLabel.trailingAnchor.constraint(equalTo: blurView.trailingAnchor, constant: -13),
-            valueLabel.centerYAnchor.constraint(equalTo: blurView.centerYAnchor),
-            valueLabel.widthAnchor.constraint(equalToConstant: 36)
+            valueLabel.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor, constant: -14),
+            valueLabel.centerYAnchor.constraint(equalTo: contentContainer.centerYAnchor),
+            valueLabel.widthAnchor.constraint(equalToConstant: 40)
         ])
+    }
+
+    private func applyAdaptiveLayerColors() {
+        let isSubZero = lastAppliedState?.isSubZero ?? false
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            trackLayer.backgroundColor = NSColor.labelColor.withAlphaComponent(0.15).cgColor
+            fillLayer.backgroundColor = (
+                isSubZero
+                    ? NSColor.systemPurple
+                    : NSColor.labelColor.withAlphaComponent(0.90)
+            ).cgColor
+            CATransaction.commit()
+        }
     }
 
     private func layoutTrackGeometry() {
@@ -365,8 +381,10 @@ private final class OSDPillContentView: NSView {
         CATransaction.commit()
     }
 
-    private func updateFillWidth(progress: Double, animated: Bool) {
-        layoutSubtreeIfNeeded()
+    private func updateFillWidth(progress: Double, animated: Bool, ensureLayout: Bool) {
+        if ensureLayout {
+            layoutSubtreeIfNeeded()
+        }
         layoutTrackGeometry()
         let clamped = max(0.0, min(1.0, progress))
         let totalWidth = trackLayer.bounds.width

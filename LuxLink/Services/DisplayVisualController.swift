@@ -224,27 +224,67 @@ private final class OverlayBlackWindow: NSWindow {
         container.wantsLayer = true
         container.layer?.backgroundColor = NSColor.black.cgColor
 
-        let button = NSButton(title: L10n.interpolate("{0} · 点击此处或按 Esc 恢复显示", hintTitle), target: nil, action: nil)
-        button.bezelStyle = .rounded
+        let pillGlassView = NSGlassEffectView()
+        pillGlassView.translatesAutoresizingMaskIntoConstraints = false
+        pillGlassView.style = .regular
+        pillGlassView.cornerRadius = 18
+        pillGlassView.tintColor = NSColor(white: 0.18, alpha: 0.52)
+
+        let pillContentContainer = NSView()
+        pillContentContainer.translatesAutoresizingMaskIntoConstraints = false
+        pillGlassView.contentView = pillContentContainer
+
+        let button = OverlayExitButton(
+            title: L10n.interpolate("{0} · 点击此处或按 Esc 恢复显示", hintTitle),
+            target: nil,
+            action: nil
+        )
+        button.isBordered = false
+        button.setButtonType(.momentaryChange)
+        button.imagePosition = .imageLeading
+        button.imageHugsTitle = true
+        if let symbol = NSImage(systemSymbolName: "arrow.uturn.backward", accessibilityDescription: nil) {
+            let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+            button.image = symbol.withSymbolConfiguration(config)
+        }
         button.font = NSFont.systemFont(ofSize: 13, weight: .medium)
-        button.contentTintColor = NSColor.white.withAlphaComponent(0.65)
+        button.contentTintColor = NSColor.white.withAlphaComponent(0.86)
         button.translatesAutoresizingMaskIntoConstraints = false
         button.action = #selector(ExitActionTarget.handleExit)
         let actionTarget = ExitActionTarget(onExit: onExit)
         button.target = actionTarget
-        objc_setAssociatedObject(button, "luxlink.exitTarget", actionTarget, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(button, &ExitActionTarget.associationKey, actionTarget, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
 
-        container.addSubview(button)
+        pillContentContainer.addSubview(button)
+        container.addSubview(pillGlassView)
         NSLayoutConstraint.activate([
-            button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            button.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -48)
+            button.leadingAnchor.constraint(equalTo: pillContentContainer.leadingAnchor),
+            button.trailingAnchor.constraint(equalTo: pillContentContainer.trailingAnchor),
+            button.topAnchor.constraint(equalTo: pillContentContainer.topAnchor),
+            button.bottomAnchor.constraint(equalTo: pillContentContainer.bottomAnchor),
+
+            pillGlassView.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            pillGlassView.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -48)
         ])
 
         self.contentView = container
     }
 }
 
+private final class OverlayExitButton: NSButton {
+    private static let horizontalPadding: CGFloat = 18
+    private static let verticalPadding: CGFloat = 9
+
+    override var intrinsicContentSize: NSSize {
+        let base = super.intrinsicContentSize
+        let width = base.width == NSView.noIntrinsicMetric ? NSView.noIntrinsicMetric : base.width + Self.horizontalPadding * 2
+        let height = base.height == NSView.noIntrinsicMetric ? NSView.noIntrinsicMetric : base.height + Self.verticalPadding * 2
+        return NSSize(width: width, height: height)
+    }
+}
+
 private final class ExitActionTarget: NSObject {
+    static var associationKey: UInt8 = 0
     let onExit: @MainActor () -> Void
 
     init(onExit: @escaping @MainActor () -> Void) {
