@@ -11,6 +11,7 @@ struct ColorAndPresetTabView: View {
             ScrollView {
                 sectionsStack
             }
+            .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
             .frame(maxHeight: 370)
         } else {
             sectionsStack
@@ -18,10 +19,12 @@ struct ColorAndPresetTabView: View {
     }
 
     private var sectionsStack: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
             presetsSection
             softwareNightModeSection
-            systemDisplaySection
+            if engine.isNightShiftSupported || engine.isTrueToneSupported || engine.isSystemAdaptiveSupported {
+                systemDisplaySection
+            }
             if engine.connectedDisplay?.supportsColorGain == true {
                 hardwareColorGainSection
             }
@@ -31,60 +34,80 @@ struct ColorAndPresetTabView: View {
     // MARK: - 场景预设
 
     private var presetsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(L10n.text("场景预设"), systemImage: "wand.and.stars")
-                .font(.subheadline.weight(.semibold))
-
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
+        LuxSectionCard(
+            title: L10n.text("场景预设"),
+            systemImage: "wand.and.stars",
+            iconTint: .accentColor
+        ) {
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8)
+                ],
+                spacing: 8
+            ) {
                 ForEach(engine.presetStore.presets) { preset in
-                    HStack(spacing: 4) {
-                        Button {
+                    ZStack(alignment: .topTrailing) {
+                        LuxSelectableTile(isSelected: isPresetActive(preset)) {
                             engine.applyPreset(preset)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
+                        } content: {
+                            VStack(alignment: .leading, spacing: 3) {
                                 Text(preset.displayName)
-                                    .font(.caption.weight(.medium))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.primary)
                                     .lineLimit(1)
                                 Text(presetSubtitle(preset))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.trailing, preset.isBuiltIn ? 0 : 18)
                         }
-                        .buttonStyle(.plain)
 
                         if !preset.isBuiltIn {
                             Button {
                                 engine.deletePreset(id: preset.id)
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(6)
+                                    .contentShape(Circle())
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 6)
-                    .background(Color(nsColor: .controlBackgroundColor).opacity(0.75), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
 
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 TextField(L10n.text("新预设名称（如：代码深夜）"), text: $newPresetName)
                     .textFieldStyle(.roundedBorder)
-                    .font(.caption)
+                    .font(.subheadline)
+
                 Button(L10n.text("保存当前")) {
                     engine.saveCurrentAsPreset(name: newPresetName)
                     newPresetName = ""
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glassProminent)
                 .controlSize(.small)
                 .disabled(newPresetName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .padding(10)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func isPresetActive(_ preset: DisplayPreset) -> Bool {
+        guard preset.syncMode == engine.syncMode,
+              preset.nightModeEnabled == engine.isNightModeEnabled,
+              preset.contrast == engine.externalContrast,
+              preset.subZeroDimming == engine.subZeroDimming else {
+            return false
+        }
+        if preset.syncMode == .manual {
+            return preset.externalBrightness == engine.externalBrightness
+        }
+        return true
     }
 
     private func presetSubtitle(_ preset: DisplayPreset) -> String {
@@ -98,145 +121,137 @@ struct ColorAndPresetTabView: View {
     // MARK: - 夜间护眼软件 Gamma
 
     private var softwareNightModeSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Label(L10n.text("夜间护眼模式（软件降蓝光）"), systemImage: "eye")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Toggle("", isOn: $engine.isNightModeEnabled)
+        LuxSectionCard(
+            title: L10n.text("夜间护眼模式（软件降蓝光）"),
+            systemImage: "eye",
+            iconTint: engine.isNightModeEnabled ? .orange : .secondary,
+            accessory: {
+                Toggle(L10n.text("夜间护眼模式（软件降蓝光）"), isOn: $engine.isNightModeEnabled)
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.small)
             }
+        ) {
+            LuxSliderRow(
+                title: L10n.text("暖色强度"),
+                valueText: "\(engine.nightModeWarmth)%",
+                value: Binding(
+                    get: { Double(engine.nightModeWarmth) },
+                    set: { engine.nightModeWarmth = Int($0.rounded()) }
+                ),
+                range: 0...100,
+                step: 1,
+                tint: .orange
+            )
+            .disabled(!engine.isNightModeEnabled)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(L10n.text("暖色强度"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(engine.nightModeWarmth)%")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-                Slider(
-                    value: Binding(
-                        get: { Double(engine.nightModeWarmth) },
-                        set: { engine.nightModeWarmth = Int($0.rounded()) }
-                    ),
-                    in: 0...100,
-                    step: 1
-                )
-                .controlSize(.small)
-                .disabled(!engine.isNightModeEnabled)
-            }
+            Divider()
+                .opacity(0.6)
 
-            Toggle(L10n.text("软件调光与护眼同时作用于内置屏幕"), isOn: $engine.applyGammaToAllDisplays)
-                .toggleStyle(.checkbox)
-                .font(.caption)
+            LuxSwitchRow(
+                L10n.text("软件调光与护眼同时作用于内置屏幕"),
+                isOn: $engine.applyGammaToAllDisplays
+            )
         }
-        .padding(10)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - 系统原生显示联动
 
     private var systemDisplaySection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(L10n.text("系统显示联动"), systemImage: "macwindow")
-                .font(.subheadline.weight(.semibold))
-
+        LuxSectionCard(
+            title: L10n.text("系统显示联动"),
+            systemImage: "macwindow"
+        ) {
             if engine.isNightShiftSupported {
-                Toggle(
+                LuxSwitchRow(
                     L10n.text("系统 Night Shift（夜览）"),
                     isOn: Binding(
                         get: { engine.isNightShiftEnabled },
                         set: { engine.toggleNightShift($0) }
                     )
                 )
-                .font(.caption)
             }
 
             if engine.isTrueToneSupported {
-                Toggle(
+                if engine.isNightShiftSupported {
+                    Divider()
+                        .opacity(0.6)
+                }
+
+                LuxSwitchRow(
                     L10n.text("系统 True Tone（原彩显示）"),
                     isOn: Binding(
                         get: { engine.isTrueToneEnabled },
                         set: { engine.toggleTrueTone($0) }
                     )
                 )
-                .font(.caption)
             }
 
             if engine.isSystemAdaptiveSupported {
-                Toggle(
+                if engine.isNightShiftSupported || engine.isTrueToneSupported {
+                    Divider()
+                        .opacity(0.6)
+                }
+
+                LuxSwitchRow(
                     L10n.text("内置屏自动环境光补偿"),
                     isOn: Binding(
                         get: { engine.isSystemAdaptiveEnabled },
                         set: { engine.toggleSystemAdaptiveBrightness($0) }
                     )
                 )
-                .font(.caption)
             }
         }
-        .padding(10)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - 硬件 RGB 增益
 
     private var hardwareColorGainSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label(L10n.text("硬件 RGB 增益（DDC）"), systemImage: "slider.horizontal.3")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
+        let channels: [(title: String, color: Color, value: Int, apply: (inout HardwareColorGain, Int) -> Void)] = [
+            (L10n.text("红 (R)"), .red, engine.externalColorGain.red, { $0.red = $1 }),
+            (L10n.text("绿 (G)"), .green, engine.externalColorGain.green, { $0.green = $1 }),
+            (L10n.text("蓝 (B)"), .blue, engine.externalColorGain.blue, { $0.blue = $1 })
+        ]
+
+        return LuxSectionCard(
+            title: L10n.text("硬件 RGB 增益（DDC）"),
+            systemImage: "slider.horizontal.3",
+            accessory: {
                 Button(L10n.text("复位 50")) {
                     engine.resetColorGainToDefault()
                 }
-                .font(.caption)
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
                 .controlSize(.mini)
             }
+        ) {
+            ForEach(Array(channels.enumerated()), id: \.offset) { _, channel in
+                HStack(spacing: 10) {
+                    Text(channel.title)
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .foregroundStyle(channel.color)
+                        .frame(minWidth: 58, alignment: .leading)
 
-            rgbSliderRow(title: L10n.text("红 (R)"), color: .red, value: engine.externalColorGain.red) { newVal in
-                var g = engine.externalColorGain
-                g.red = newVal
-                engine.setColorGain(g)
-            }
-            rgbSliderRow(title: L10n.text("绿 (G)"), color: .green, value: engine.externalColorGain.green) { newVal in
-                var g = engine.externalColorGain
-                g.green = newVal
-                engine.setColorGain(g)
-            }
-            rgbSliderRow(title: L10n.text("蓝 (B)"), color: .blue, value: engine.externalColorGain.blue) { newVal in
-                var g = engine.externalColorGain
-                g.blue = newVal
-                engine.setColorGain(g)
-            }
-        }
-        .padding(10)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
-    }
+                    Slider(
+                        value: Binding(
+                            get: { Double(channel.value) },
+                            set: { newValue in
+                                var gain = engine.externalColorGain
+                                channel.apply(&gain, Int(newValue.rounded()))
+                                engine.setColorGain(gain)
+                            }
+                        ),
+                        in: 0...100,
+                        step: 1
+                    )
+                    .tint(channel.color)
+                    .controlSize(.small)
 
-    private func rgbSliderRow(title: String, color: Color, value: Int, onChange: @escaping (Int) -> Void) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(color)
-                .frame(width: 44, alignment: .leading)
-            Slider(
-                value: Binding(
-                    get: { Double(value) },
-                    set: { onChange(Int($0.rounded())) }
-                ),
-                in: 0...100,
-                step: 1
-            )
-            .controlSize(.small)
-            Text("\(value)")
-                .font(.caption.monospacedDigit())
-                .frame(width: 28, alignment: .trailing)
+                    Text("\(channel.value)")
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 30, alignment: .trailing)
+                }
+            }
         }
     }
 }

@@ -11,6 +11,10 @@ enum MainSettingsCategory: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String { L10n.text(rawValue) }
 
+    func title(language: AppLanguage) -> String {
+        L10n.text(rawValue, language: language)
+    }
+
     var systemImage: String {
         switch self {
         case .syncAndParams: return "slider.horizontal.3"
@@ -23,79 +27,153 @@ enum MainSettingsCategory: String, CaseIterable, Identifiable {
     }
 }
 
-/// 独立详细「主设置」窗口：集中管理状态栏自定义、底层参数、完整曲线、画质预设、多屏拓扑与配置文件保存/导入导出
+/// 独立详细「主设置」窗口：采用 macOS 26 悬浮液态玻璃侧边栏、统一透明工具栏与同心语义分组卡片
 struct MainSettingsView: View {
     @Bindable var engine: SyncEngine
     let updateWindowTitle: (AppLanguage) -> Void
     @AppStorage(L10n.preferenceKey) private var language: AppLanguage = .system
     @State private var selectedCategory: MainSettingsCategory = .syncAndParams
+    @State private var dismissedSavedDate: Date?
 
     var body: some View {
         let activeLanguage = AppLanguage.resolve(language)
+
         NavigationSplitView {
             VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    Image(nsImage: NSApp.applicationIconImage)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 34, height: 34)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("LuxLink")
-                            .font(.headline)
-                        Text(L10n.text("双屏亮度联动"))
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
-                .padding(.bottom, 8)
+                sidebarHeader(language: activeLanguage)
 
                 List(MainSettingsCategory.allCases, selection: $selectedCategory) { category in
-                    Label(category.title, systemImage: category.systemImage)
-                        .tag(category)
+                    Label {
+                        Text(category.title(language: activeLanguage))
+                    } icon: {
+                        Image(systemName: category.systemImage)
+                            .symbolRenderingMode(.hierarchical)
+                    }
+                    .tag(category)
                 }
                 .listStyle(.sidebar)
             }
-            .navigationSplitViewColumnWidth(min: 175, ideal: 195, max: 225)
+            .navigationSplitViewColumnWidth(min: 186, ideal: 210, max: 240)
         } detail: {
-            VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        detailHeader
+                    VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
                         detailContent
                             .id(activeLanguage)
                     }
-                    .padding(18)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 14)
+                    .padding(.bottom, 58)
+                }
+                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+
+                floatingStatusToast(language: activeLanguage)
+            }
+            .navigationTitle(selectedCategory.title(language: activeLanguage))
+            .navigationSubtitle(displaySubtitle(language: activeLanguage))
+            .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    LuxDisplayConnectionPill(display: engine.connectedDisplay)
+                        .frame(maxWidth: 210)
                 }
 
-                Divider()
+                ToolbarSpacer(.flexible)
 
-                settingsBottomBar
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        engine.refreshConnectionNow()
+                    } label: {
+                        Label(L10n.text("重新扫描显示器", language: activeLanguage), systemImage: "arrow.clockwise")
+                    }
+                    .buttonStyle(.glass)
+                    .help(L10n.text("重新扫描外接显示器 DDC/CI", language: activeLanguage))
+
+                    Button {
+                        engine.saveAllConfiguration()
+                    } label: {
+                        Label(L10n.text("保存全部配置", language: activeLanguage), systemImage: "checkmark.circle.fill")
+                    }
+                    .buttonStyle(.glassProminent)
+                    .help(L10n.text("保存全部配置", language: activeLanguage))
+                }
             }
         }
-        .frame(minWidth: 760, idealWidth: 840, minHeight: 560, idealHeight: 610)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .environment(\.locale, activeLanguage.locale)
         .onChange(of: activeLanguage) { _, newLanguage in
             updateWindowTitle(newLanguage)
             engine.clearStatusNote()
         }
+        .onChange(of: engine.lastSavedConfigDate) { _, _ in
+            dismissedSavedDate = nil
+        }
     }
 
-    private var detailHeader: some View {
-        HStack {
-            Label(selectedCategory.title, systemImage: selectedCategory.systemImage)
-                .font(.title2.weight(.semibold))
-            Spacer()
-            if let display = engine.connectedDisplay {
-                Text("\(display.displayName) · \(display.isHDMIConverter ? "HDMI" : "DP/USB-C")")
-                    .font(.caption)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.14), in: Capsule())
-                    .foregroundStyle(Color.accentColor)
+    private func sidebarHeader(language: AppLanguage) -> some View {
+        HStack(spacing: 10) {
+            Image(nsImage: NSApp?.applicationIconImage ?? NSApplication.shared.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 34, height: 34)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .shadow(color: Color.black.opacity(0.14), radius: 3, y: 1)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text("LuxLink")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                Text(L10n.text("双屏亮度联动", language: language))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
+
+            Spacer(minLength: 4)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+    }
+
+    private func displaySubtitle(language: AppLanguage) -> String {
+        if let display = engine.connectedDisplay {
+            let channel = display.isHDMIConverter ? "HDMI" : "DP/USB-C"
+            return "\(display.displayName) · \(channel)"
+        }
+        return L10n.text("未检测到外接显示器", language: language)
+    }
+
+    @ViewBuilder
+    private func floatingStatusToast(language: AppLanguage) -> some View {
+        if let note = engine.statusNote, !note.isEmpty {
+            LuxFloatingToast(
+                message: note,
+                systemImage: "info.circle.fill",
+                tint: .accentColor,
+                onDismiss: {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        engine.clearStatusNote()
+                    }
+                }
+            )
+            .padding(.horizontal, 18)
+            .padding(.bottom, 12)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        } else if let saved = engine.lastSavedConfigDate, dismissedSavedDate != saved {
+            let time = saved.formatted(.dateTime.hour().minute().locale(language.locale))
+            LuxFloatingToast(
+                message: L10n.render(L10n.text("上次保存：{0}", language: language), arguments: [time]),
+                systemImage: "checkmark.circle.fill",
+                tint: .green,
+                onDismiss: {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        dismissedSavedDate = saved
+                    }
+                }
+            )
+            .padding(.horizontal, 18)
+            .padding(.bottom, 12)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -109,9 +187,13 @@ struct MainSettingsView: View {
         case .calibration:
             CalibrationSettingsSection(engine: engine)
         case .pictureAndPresets:
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
                 ColorAndPresetTabView(engine: engine, usesScrollContainer: false)
-                SettingsCard(title: L10n.text("对比度、音量与视觉工具"), systemImage: "wrench.and.screwdriver") {
+                LuxSectionCard(
+                    title: L10n.text("对比度、音量与视觉工具"),
+                    systemImage: "wrench.and.screwdriver",
+                    iconTint: .accentColor
+                ) {
                     MenuBarWidgetRenderer(componentID: .contrast, engine: engine)
                     MenuBarWidgetRenderer(componentID: .volume, engine: engine)
                     MenuBarWidgetRenderer(componentID: .quickActions, engine: engine)
@@ -122,40 +204,5 @@ struct MainSettingsView: View {
         case .configAndSystem:
             ConfigAndSystemSettingsSection(engine: engine, language: $language)
         }
-    }
-
-    private var settingsBottomBar: some View {
-        HStack(spacing: 12) {
-            if let note = engine.statusNote, !note.isEmpty {
-                Text(note)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            } else if let saved = engine.lastSavedConfigDate {
-                let time = saved.formatted(.dateTime.hour().minute().locale(L10n.currentLanguage.locale))
-                Text(L10n.interpolate("上次保存：{0}", time))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button(L10n.text("重新扫描显示器")) {
-                engine.refreshConnectionNow()
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.regular)
-
-            Button {
-                engine.saveAllConfiguration()
-            } label: {
-                Label(L10n.text("保存全部配置"), systemImage: "checkmark.circle.fill")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.regular)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
-        .background(.bar)
     }
 }

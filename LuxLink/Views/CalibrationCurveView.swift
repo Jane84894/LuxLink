@@ -12,16 +12,18 @@ struct CalibrationCurveView: View {
     let onApplyPreset: (CalibrationCurvePreset) -> Void
     let onRemovePoint: (UUID) -> Void
     let onReset: () -> Void
+    var isEmbeddedInCard: Bool = true
 
     @State private var isListExpanded = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            HStack {
+        let content = VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
                 Label(L10n.text("亮度映射曲线"), systemImage: "chart.xyaxis.line")
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 Picker(L10n.text("曲线类型"), selection: Binding(
                     get: { curveMode },
@@ -33,33 +35,56 @@ struct CalibrationCurveView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .controlSize(.mini)
-                .frame(width: 126)
+                .controlSize(.small)
+                .fixedSize()
             }
 
-            // 曲线预设快捷模板
-            HStack(spacing: 4) {
-                ForEach(CalibrationCurvePreset.allCases) { preset in
-                    Button(preset.displayName) {
-                        onApplyPreset(preset)
+            // 曲线预设快捷模板与锚点折叠/复位控制
+            HStack(alignment: .top, spacing: 8) {
+                GlassEffectContainer(spacing: 6) {
+                    LuxSettingsFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(CalibrationCurvePreset.allCases) { preset in
+                            Button(preset.displayName) {
+                                onApplyPreset(preset)
+                            }
+                            .font(.caption2.weight(.medium))
+                            .buttonStyle(.glass)
+                            .controlSize(.mini)
+                        }
                     }
-                    .font(.caption2)
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) {
-                        isListExpanded.toggle()
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Button {
+                            withAnimation(.snappy(duration: 0.2)) {
+                                isListExpanded.toggle()
+                            }
+                        } label: {
+                            Label(
+                                isListExpanded ? L10n.text("收起") : L10n.interpolate("锚点({0})", points.count),
+                                systemImage: isListExpanded ? "chevron.up" : "chevron.down"
+                            )
+                            .font(.caption2.weight(.medium))
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.mini)
+
+                        Button {
+                            onReset()
+                        } label: {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .buttonStyle(.glass)
+                        .controlSize(.mini)
+                        .accessibilityLabel(L10n.text("恢复默认"))
+                        .help(L10n.text("恢复默认"))
                     }
-                } label: {
-                    Text(isListExpanded ? L10n.text("收起") : L10n.interpolate("锚点({0})", points.count))
-                        .font(.caption2)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .fixedSize()
             }
 
             Chart {
@@ -93,7 +118,7 @@ struct CalibrationCurveView: View {
                         series: .value(L10n.text("序列"), L10n.text("曲线"))
                     )
                     .foregroundStyle(Color.accentColor)
-                    .lineStyle(StrokeStyle(lineWidth: 2))
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 }
 
                 ForEach(points) { point in
@@ -101,7 +126,7 @@ struct CalibrationCurveView: View {
                         x: .value(L10n.text("内屏"), Double(point.builtInBrightness * 100)),
                         y: .value(L10n.text("外屏"), Double(point.externalBrightness))
                     )
-                    .symbolSize(point.isEndpoint ? 30 : 48)
+                    .symbolSize(point.isEndpoint ? 30 : 50)
                     .foregroundStyle(
                         point.externalBrightness < 0 || point.builtInBrightness < 0
                             ? Color.purple
@@ -109,7 +134,7 @@ struct CalibrationCurveView: View {
                     )
                 }
 
-                // 当前工作点指示线
+                // 当前工作点指示线与高亮散点
                 RuleMark(x: .value(L10n.text("当前内屏"), Double(currentBuiltIn * 100)))
                     .foregroundStyle(.orange.opacity(0.55))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -118,7 +143,14 @@ struct CalibrationCurveView: View {
                     x: .value(L10n.text("当前内屏"), Double(currentBuiltIn * 100)),
                     y: .value(L10n.text("当前外屏"), Double(currentExternal))
                 )
-                .symbolSize(64)
+                .symbolSize(130)
+                .foregroundStyle(.orange.opacity(0.25))
+
+                PointMark(
+                    x: .value(L10n.text("当前内屏"), Double(currentBuiltIn * 100)),
+                    y: .value(L10n.text("当前外屏"), Double(currentExternal))
+                )
+                .symbolSize(52)
                 .foregroundStyle(.orange)
             }
             .chartXScale(domain: -85...100)
@@ -143,65 +175,68 @@ struct CalibrationCurveView: View {
                     }
                 }
             }
-            .frame(height: 132)
-            .padding(.top, 2)
+            .frame(height: 148)
+            .padding(10)
+            .luxInnerRowSurface(
+                fillColor: Color.primary.opacity(0.025),
+                strokeColor: Color.primary.opacity(0.07)
+            )
 
             if isListExpanded {
                 ScrollView {
-                    VStack(spacing: 4) {
+                    VStack(spacing: 5) {
                         ForEach(points) { point in
                             HStack(spacing: 8) {
                                 Text(String(format: L10n.text("内屏 %3.0f%%"), point.builtInBrightness * 100))
                                     .font(.caption.monospacedDigit())
-                                    .frame(width: 76, alignment: .leading)
+                                    .frame(minWidth: 82, alignment: .leading)
 
                                 Image(systemName: "arrow.right")
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
 
                                 Text(L10n.interpolate("外屏 {0}%", point.externalBrightness))
-                                    .font(.caption.monospacedDigit())
-                                    .fontWeight(.medium)
+                                    .font(.caption.monospacedDigit().weight(.medium))
                                     .foregroundStyle(point.externalBrightness < 0 ? .purple : .primary)
 
-                                Spacer()
+                                Spacer(minLength: 8)
 
                                 if point.isEndpoint {
-                                    Text(L10n.text("端点"))
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 6)
-                                        .padding(.vertical, 2)
-                                        .background(.quaternary, in: Capsule())
+                                    LuxStatusBadge(L10n.text("端点"), tint: .secondary)
                                 } else {
                                     if point.builtInBrightness < 0 || point.externalBrightness < 0 {
-                                        Text(L10n.text("软压暗"))
-                                            .font(.caption2)
-                                            .foregroundStyle(.purple)
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 2)
-                                            .background(.purple.opacity(0.14), in: Capsule())
+                                        LuxStatusBadge(L10n.text("软压暗"), tint: .purple)
                                     }
+
                                     Button {
                                         onRemovePoint(point.id)
                                     } label: {
                                         Image(systemName: "minus.circle.fill")
-                                            .foregroundStyle(.secondary)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.red.opacity(0.85))
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel(L10n.text("删除此校准点"))
                                     .help(L10n.text("删除此校准点"))
                                 }
                             }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color(nsColor: .controlBackgroundColor).opacity(0.6), in: RoundedRectangle(cornerRadius: 6))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .luxInnerRowSurface()
                         }
                     }
                 }
-                .frame(maxHeight: 96)
+                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+                .frame(maxHeight: 132)
             }
         }
-        .padding(10)
-        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+
+        if isEmbeddedInCard {
+            content
+        } else {
+            content
+                .padding(LuxDesignMetrics.cardPadding)
+                .luxInnerRowSurface()
+        }
     }
 }
