@@ -19,7 +19,7 @@ echo "==> [2/5] Preparing $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
-echo "==> [3/5] Compiling Swift sources (arm64, macOS 14.0+, no sandbox)..."
+echo "==> [3/5] Compiling Swift sources (arm64, macOS 26.0+, no sandbox)..."
 SDK_PATH="$(xcrun --show-sdk-path)"
 SWIFT_FILES=()
 while IFS= read -r -d '' file; do
@@ -27,7 +27,7 @@ while IFS= read -r -d '' file; do
 done < <(find "$ROOT_DIR/LuxLink/App" "$ROOT_DIR/LuxLink/Models" "$ROOT_DIR/LuxLink/Services" "$ROOT_DIR/LuxLink/Views" -name "*.swift" -print0)
 
 swiftc \
-    -target arm64-apple-macosx14.0 \
+    -target arm64-apple-macosx26.0 \
     -sdk "$SDK_PATH" \
     -swift-version 5 \
     -O \

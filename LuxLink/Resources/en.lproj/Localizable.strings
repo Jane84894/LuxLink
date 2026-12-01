@@ -1,5 +1,6 @@
 "-85% ~ 100% 统一滑块与记录当前校准点" = "Adjust brightness from −85% to 100% and record a calibration point";
 "0% 以下每次按降低/升高键（⌥F1/⌥F2、⌃⌥↓/↑）变化的百分比" = "Percentage change per keypress below 0% (⌥F1/⌥F2 or ⌃⌥↓/↑)";
+"24 小时亮度曲线预览" = "24-Hour Brightness Preview";
 "DDC 0x12 对比度与随亮度联动开关" = "DDC 0x12 contrast and the option to link it to brightness";
 "DDC 0x62 音频滑块（显示器支持时显示）" = "DDC 0x62 volume slider (when supported)";
 "DDC 写入失败\n" = "DDC write failed\n";
@@ -74,6 +75,7 @@
 "场景预设" = "Presets";
 "场景预设快捷栏" = "Preset Shortcuts";
 "复位 50" = "Reset to 50";
+"复制命令" = "Copy Command";
 "外屏" = "External";
 "外屏 {0}%" = "External {0}%";
 "外接屏幕" = "External Display";
@@ -114,6 +116,7 @@
 "已切换状态栏布局：{0}" = "Changed menu bar layout to {0}";
 "已发送指令至运行中的 LuxLink：{0} = {1}" = "Sent command to LuxLink: {0} = {1}";
 "已发送显示器硬件 RGB 增益复位（50/50/50）" = "Sent RGB gain reset to the display (50/50/50)";
+"已复制" = "Copied";
 "已导入配置方案，包含 {0} 个校准点" = "Imported settings with {0} calibration points";
 "已将当前全部设置、{0} 个校准锚点与 {1} 个预设保存到本地存储。" = "Saved all settings, {0} calibration points, and {1} presets locally.";
 "已应用映射曲线：{0}" = "Applied brightness curve: {0}";
@@ -150,6 +153,7 @@
 "恢复默认" = "Restore Defaults";
 "恢复默认设置" = "Restore Default Settings";
 "打开详细主设置（保存配置、底层参数、校准曲线与状态栏组件自定义）" = "Open Main Settings for calibration, advanced controls, the menu bar, and backups";
+"拖拽调整顺序或使用右侧箭头排序" = "Drag rows or use the arrows to reorder";
 "按上方数值写入锚点" = "Add Point Using These Values";
 "按当前实时双屏亮度记录" = "Record Current Display Brightness";
 "按日出/日落时间曲线平滑调光（合盖可用）" = "Adjust brightness gradually on a day/night schedule, even with the lid closed";

@@ -23,7 +23,7 @@ LuxLink 是一款 macOS 菜单栏工具，可让外接显示器的硬件背光�
 
 ## 系统要求
 
-- Apple 芯片 Mac，运行 macOS 14 Sonoma 或更高版本。双屏联动需要可用的 MacBook 内置屏幕。
+- Apple 芯片 Mac，运行 macOS 26 Tahoe（macOS 26.0+）或更高版本。双屏联动需要可用的 MacBook 内置屏幕。
 - 外接屏硬件控制需要显示器和连接通道支持 DDC/CI。LuxLink 会探测 DP、USB-C 和 HDMI 路径下可用的 DDC/CI 通道。当前硬件控制针对一台识别到的外接屏。
 - 从源码构建需要 Xcode 命令行工具。装有 XcodeGen 时，构建脚本也会重新生成 Xcode 工程。
 

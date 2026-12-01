@@ -1,11 +1,11 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
     name: "LuxLink",
     defaultLocalization: "en",
     platforms: [
-        .macOS(.v14)
+        .macOS(.v26)
     ],
     products: [
         .library(
@@ -52,5 +52,6 @@ let package = Package(
             dependencies: ["LuxLinkCore"],
             path: "LuxLinkTests"
         )
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

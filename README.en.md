@@ -23,7 +23,7 @@ LuxLink is a macOS menu bar app that adjusts an external monitor’s hardware ba
 
 ## Requirements
 
-- An Apple silicon Mac running macOS 14 Sonoma or later. Brightness sync requires an active MacBook built-in display.
+- An Apple silicon Mac running macOS 26 Tahoe (macOS 26.0+) or later. Brightness sync requires an active MacBook built-in display.
 - For hardware controls, both the external monitor and the connection must support DDC/CI. LuxLink detects available DDC/CI paths over DisplayPort, USB-C, and HDMI. Hardware controls currently target one detected external monitor.
 - Building from source requires the Xcode command-line tools. If XcodeGen is installed, the build script also regenerates the Xcode project.
 
