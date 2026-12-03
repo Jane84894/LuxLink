@@ -34,10 +34,6 @@ public enum DisplayTopologyService {
     /// 扫描当前活跃显示器列表及可用桌面显示模式
     @MainActor
     public static func snapshot() -> [DisplayTopologyItem] {
-        var count: UInt32 = 0
-        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
-        guard CGGetActiveDisplayList(16, &ids, &count) == .success else { return [] }
-
         let mainID = CGMainDisplayID()
         let screenNames: [CGDirectDisplayID: String] = Dictionary(
             NSScreen.screens.compactMap { screen in
@@ -47,7 +43,7 @@ public enum DisplayTopologyService {
             uniquingKeysWith: { first, _ in first }
         )
 
-        return ids.prefix(Int(count)).map { id in
+        return activeDisplayIDs().map { id in
             let isBuiltIn = CGDisplayIsBuiltin(id) != 0
             let name = screenNames[id] ?? (isBuiltIn ? L10n.text("MacBook 内置屏") : L10n.interpolate("外接显示器 #{0}", id))
             let currentCGMode = CGDisplayCopyDisplayMode(id)
@@ -64,6 +60,13 @@ public enum DisplayTopologyService {
                 availableModes: modes
             )
         }
+    }
+
+    nonisolated static func activeDisplayIDs() -> [CGDirectDisplayID] {
+        var count: UInt32 = 0
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        guard CGGetActiveDisplayList(16, &ids, &count) == .success else { return [] }
+        return Array(ids.prefix(Int(count)))
     }
 
     /// 切换指定显示器的分辨率/刷新率模式

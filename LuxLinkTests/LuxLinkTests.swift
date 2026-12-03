@@ -161,6 +161,10 @@ struct DDCProtocolTests {
         // Unsupported VCP result code 0x01 (observed for 0x8D on Mi Monitor)
         let unsupportedReply: [UInt8] = [0x6E, 0x88, 0x02, 0x01, 0x8D, 0x01, 0xFF, 0xFF, 0x00, 0x00, 0x39]
         #expect(DDCProtocol.parseVCPReply(unsupportedReply, expectedCode: 0x8D) == nil)
+        #expect(DDCProtocol.decodeVCPReply(unsupportedReply, expectedCode: 0x8D) == .unsupported)
+        var corruptedRejection = unsupportedReply
+        corruptedRejection[10] ^= 0x01
+        #expect(DDCProtocol.decodeVCPReply(corruptedRejection, expectedCode: 0x8D) == nil)
 
         var corrupted = validReply
         corrupted[10] ^= 0x01
@@ -216,6 +220,19 @@ struct DDCWriteThrottlerTests {
         throttler.resetAll()
         #expect(throttler.submit(vcpCode: 0x10, targetValue: 50, now: 1.5) == .executeNow(vcpCode: 0x10, value: 50))
     }
+
+    @Test("A recovery write starts the shared DDC throttle interval")
+    func recoveryWriteStartsThrottle() {
+        var throttler = DDCMultiWriteThrottleState(minimumInterval: 0.09)
+        throttler.syncKnownValue(42, for: DDCProtocol.vcpBrightness, writtenAt: 10)
+
+        let decision = throttler.submit(vcpCode: DDCProtocol.vcpContrast, targetValue: 55, now: 10.03)
+        if case .scheduleTrailing(let delay) = decision {
+            #expect(abs(delay - 0.06) < 0.001)
+        } else {
+            Issue.record("Expected the contrast write to wait for the recovery write's cooldown")
+        }
+    }
 }
 
 @Suite("Schedule & Gamma Tests")
@@ -251,6 +268,20 @@ struct ScheduleAndGammaTests {
         let dawn = schedule.evaluate(minuteOfDay: 7 * 60 + 30)
         #expect(dawn.brightness == 50)
         #expect(dawn.contrast == 75)
+    }
+
+    @Test("Software brightness starts unfiltered, dims across zero, and stays visible at minimum")
+    func softwareBrightnessOpacity() {
+        let full = DisplayVisualController.softwareDimmingOpacity(brightness: 100, subZeroDimming: 0)
+        let middle = DisplayVisualController.softwareDimmingOpacity(brightness: 50, subZeroDimming: 0)
+        let zero = DisplayVisualController.softwareDimmingOpacity(brightness: 0, subZeroDimming: 0)
+        let belowZero = DisplayVisualController.softwareDimmingOpacity(brightness: 0, subZeroDimming: 1)
+        let minimum = DisplayVisualController.softwareDimmingOpacity(brightness: 0, subZeroDimming: 85)
+
+        #expect(full == 0)
+        #expect(full < middle && middle < zero)
+        #expect(zero < belowZero && belowZero < minimum)
+        #expect(minimum < 1)
     }
 
     @Test("Gamma formula computes safe sub-zero dimming and warm night-mode RGB caps")
@@ -519,6 +550,67 @@ struct SubZeroCalibrationTests {
         engine.stepBrightnessUp()
         #expect(engine.effectiveBuiltInBrightness == 0.0)
         #expect(engine.subZeroDimming == 0)
+    }
+
+    @Test("An extended display stays adjustable without DDC and keeps its target when DDC returns")
+    @MainActor
+    func softwareBrightnessConnection() {
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let engine = SyncEngine(
+            calibrationStore: CalibrationStore(userDefaults: defaults),
+            presetStore: PresetStore(userDefaults: defaults),
+            userDefaults: defaults
+        )
+        engine.syncMode = .manual
+        engine.transitionSpeed = .off
+        engine.isDualScreenOSDEnabled = false
+
+        let builtIn = DisplayTopologyItem(id: 600, name: "Built-in", isBuiltIn: true, isMain: true,
+                                          isMirrored: false, currentModeID: nil, availableModes: [])
+        let mirrored = DisplayTopologyItem(id: 601, name: "Mirror", isBuiltIn: false, isMain: false,
+                                            isMirrored: true, currentModeID: nil, availableModes: [])
+        let external = DisplayTopologyItem(id: 602, name: "Extended", isBuiltIn: false, isMain: false,
+                                            isMirrored: false, currentModeID: nil, availableModes: [])
+        let hardware = ExternalDisplayInfo(displayID: external.id, name: external.name, isHDMIConverter: false,
+                                           chipAddress: 0x37, supportsDDCRead: true, initialBrightness: 20)
+
+        engine.updateExternalConnection(nil, topology: [builtIn, mirrored])
+        #expect(!engine.canAdjustExternalBrightness)
+        engine.updateExternalConnection(nil, topology: [builtIn, mirrored, external])
+        #expect(engine.canAdjustExternalBrightness)
+        #expect(engine.softwareBrightnessDisplay == external)
+        #expect(engine.unifiedExternalBrightness == 100)
+
+        engine.syncMode = .synced
+        engine.simulateBuiltInBrightnessForTesting(0.45)
+        #expect(engine.unifiedExternalBrightness == 45)
+
+        engine.schedule = BrightnessSchedule(dayBrightness: 58, nightBrightness: 58)
+        engine.syncMode = .clock
+        #expect(engine.unifiedExternalBrightness == 58)
+
+        engine.syncMode = .manual
+        engine.setManualUnifiedBrightness(67)
+        engine.updateExternalConnection(hardware, topology: [builtIn, mirrored, external], restoredBrightness: 67)
+        #expect(engine.connectedDisplay == hardware)
+        #expect(engine.softwareBrightnessDisplay == nil)
+        #expect(engine.unifiedExternalBrightness == 67)
+
+        engine.updateExternalConnection(hardware, topology: [builtIn, mirrored, external])
+        #expect(engine.unifiedExternalBrightness == 20)
+        engine.setManualUnifiedBrightness(67)
+        engine.updateExternalConnection(nil, topology: [builtIn, mirrored, external])
+        #expect(engine.softwareBrightnessDisplay == external)
+        #expect(engine.unifiedExternalBrightness == 67)
+        engine.updateExternalConnection(nil, topology: [builtIn])
+        #expect(!engine.canAdjustExternalBrightness)
+
+        engine.subZeroDimming = 10
+        let restarted = SyncEngine(userDefaults: defaults)
+        restarted.updateExternalConnection(nil, topology: [builtIn, external])
+        #expect(restarted.unifiedExternalBrightness == -10)
+        #expect(restarted.externalBrightness == 0)
     }
 
     @Test("Dual-screen OSD state formats hardware and sub-zero progress cleanly")

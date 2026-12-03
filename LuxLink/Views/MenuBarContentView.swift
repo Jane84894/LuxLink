@@ -25,6 +25,8 @@ struct MenuBarContentView: View {
                 widgetsStack(visibleComponents)
             }
 
+            AutomaticBrightnessHoldControl(engine: engine)
+            DisplayBrightnessMenuControls(engine: engine)
             footerSection
         }
         .padding(14)
@@ -48,7 +50,7 @@ struct MenuBarContentView: View {
                     .font(.headline)
                     .foregroundStyle(.primary)
 
-                LuxDisplayConnectionPill(display: engine.connectedDisplay, compact: true)
+                LuxDisplayConnectionPill(display: engine.connectedDisplay, softwareDisplay: engine.softwareBrightnessDisplay, compact: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

@@ -117,6 +117,10 @@ public final class CalibrationStore {
 
     /// 计算指定内置屏有效亮度（-0.85~1.0）对应的外接屏综合亮度浮点目标（-85.0~100.0）
     public func interpolatedExactExternalBrightness(for builtIn: Float) -> Double {
+        Self.interpolatedBrightness(at: builtIn, points: points, mode: curveMode)
+    }
+
+    static func interpolatedBrightness(at builtIn: Float, points: [CalibrationPoint], mode: CalibrationCurveMode) -> Double {
         let x = Double(min(max(builtIn, CalibrationPoint.minBuiltIn), CalibrationPoint.maxBuiltIn))
         guard let first = points.first, let last = points.last else {
             return x * 100.0
@@ -140,7 +144,7 @@ public final class CalibrationStore {
             return Double(last.externalBrightness)
         }
 
-        if curveMode == .smoothSpline && points.count >= 3 {
+        if mode == .smoothSpline && points.count >= 3 {
             return monotoneCubicInterpolate(points: points, x: x)
                 .clamped(to: Double(CalibrationPoint.minExternal)...Double(CalibrationPoint.maxExternal))
         }
@@ -222,7 +226,7 @@ public final class CalibrationStore {
 
     // MARK: - 插值算法与负区间延伸
 
-    private func piecewiseLinearInterpolate(points evalPoints: [CalibrationPoint], x: Double) -> Double {
+    private static func piecewiseLinearInterpolate(points evalPoints: [CalibrationPoint], x: Double) -> Double {
         for idx in 0..<(evalPoints.count - 1) {
             let x0 = Double(evalPoints[idx].builtInBrightness)
             let x1 = Double(evalPoints[idx + 1].builtInBrightness)
@@ -238,7 +242,7 @@ public final class CalibrationStore {
     }
 
     /// Fritsch-Carlson 单调三次埃尔米特样条（Monotone Cubic Hermite Spline）
-    private func monotoneCubicInterpolate(points evalPoints: [CalibrationPoint], x: Double) -> Double {
+    private static func monotoneCubicInterpolate(points evalPoints: [CalibrationPoint], x: Double) -> Double {
         let n = evalPoints.count
         let xs = evalPoints.map { Double($0.builtInBrightness) }
         let ys = evalPoints.map { Double($0.externalBrightness) }
@@ -310,15 +314,19 @@ public final class CalibrationStore {
     }
 
     /// 按内置亮度升序排列并确保 0.0 / 1.0 端点始终存在
-    private static func normalized(_ raw: [CalibrationPoint]) -> [CalibrationPoint] {
-        var sorted = raw.sorted { $0.builtInBrightness < $1.builtInBrightness }
-        if !sorted.contains(where: { abs($0.builtInBrightness - 0.0) < 0.0001 }) {
-            sorted.insert(CalibrationPoint(builtInBrightness: 0.0, externalBrightness: 0), at: 0)
+    static func normalized(_ raw: [CalibrationPoint]) -> [CalibrationPoint] {
+        var valid = raw.filter { $0.builtInBrightness.isFinite }.map {
+            CalibrationPoint(id: $0.id, builtInBrightness: $0.builtInBrightness, externalBrightness: $0.externalBrightness)
         }
-        if !sorted.contains(where: { abs($0.builtInBrightness - 1.0) < 0.0001 }) {
-            sorted.append(CalibrationPoint(builtInBrightness: 1.0, externalBrightness: 100))
+        if !valid.contains(where: { abs($0.builtInBrightness) < 0.0001 }) {
+            valid.append(CalibrationPoint(builtInBrightness: 0.0, externalBrightness: 0))
         }
-        return sorted
+        if !valid.contains(where: { abs($0.builtInBrightness - 1.0) < 0.0001 }) {
+            valid.append(CalibrationPoint(builtInBrightness: 1.0, externalBrightness: 100))
+        }
+        var seen = Set<Float>()
+        return valid.sorted { $0.builtInBrightness < $1.builtInBrightness }
+            .filter { seen.insert($0.builtInBrightness).inserted }
     }
 }
 

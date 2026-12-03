@@ -33,6 +33,7 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
 
     // 状态栏组件布局
     public var menuBarConfiguration: MenuBarConfiguration
+    public var displayProfiles: [String: DisplayBrightnessProfile]?
 
     public init(
         version: Int = 1,
@@ -55,7 +56,8 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         calibrationCurveMode: CalibrationCurveMode,
         calibrationPoints: [CalibrationPoint],
         presets: [DisplayPreset],
-        menuBarConfiguration: MenuBarConfiguration
+        menuBarConfiguration: MenuBarConfiguration,
+        displayProfiles: [String: DisplayBrightnessProfile]? = nil
     ) {
         self.version = version
         self.exportedAt = exportedAt
@@ -78,6 +80,7 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         self.calibrationPoints = calibrationPoints
         self.presets = presets
         self.menuBarConfiguration = menuBarConfiguration
+        self.displayProfiles = displayProfiles
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,5 +106,6 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         self.calibrationPoints = try container.decode([CalibrationPoint].self, forKey: .calibrationPoints)
         self.presets = try container.decode([DisplayPreset].self, forKey: .presets)
         self.menuBarConfiguration = try container.decode(MenuBarConfiguration.self, forKey: .menuBarConfiguration)
+        self.displayProfiles = try container.decodeIfPresent([String: DisplayBrightnessProfile].self, forKey: .displayProfiles)
     }
 }

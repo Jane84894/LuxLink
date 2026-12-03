@@ -403,30 +403,37 @@ struct LuxFloatingToast: View {
 /// 外接显示器连接状态与通道协议胶囊，支持主设置工具栏（标准）与状态栏顶栏（紧凑）两种尺寸。
 struct LuxDisplayConnectionPill: View {
     private let display: ExternalDisplayInfo?
+    private let softwareDisplay: DisplayTopologyItem?
     private let compact: Bool
 
-    init(display: ExternalDisplayInfo?, compact: Bool = false) {
+    init(display: ExternalDisplayInfo?, softwareDisplay: DisplayTopologyItem?, compact: Bool = false) {
         self.display = display
+        self.softwareDisplay = softwareDisplay
         self.compact = compact
     }
 
+    private var displayName: String? { display?.displayName ?? softwareDisplay?.name }
+    private var channelLabel: String {
+        if let display { return display.isHDMIConverter ? "HDMI" : "DP/USB-C" }
+        return L10n.text("软件调光")
+    }
+
     var body: some View {
-        let isConnected = display != nil
-        let statusColor: Color = isConnected ? .green : .orange
+        let statusColor: Color = displayName != nil ? .green : .orange
 
         HStack(spacing: compact ? 5 : 6) {
             Circle()
                 .fill(statusColor)
                 .frame(width: compact ? 6 : 7, height: compact ? 6 : 7)
 
-            if let display {
-                Text(display.displayName)
+            if let displayName {
+                Text(displayName)
                     .font(compact ? .caption2.weight(.medium) : .caption.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
 
-                Text(channelLabel(for: display))
+                Text(channelLabel)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
                     .padding(.horizontal, compact ? 5 : 6)
@@ -452,14 +459,10 @@ struct LuxDisplayConnectionPill: View {
         .accessibilityLabel(accessibilityText)
     }
 
-    private func channelLabel(for display: ExternalDisplayInfo) -> String {
-        display.isHDMIConverter ? "HDMI" : "DP/USB-C"
-    }
-
     private var accessibilityText: String {
-        guard let display else {
+        guard let displayName else {
             return L10n.text("未检测到外接显示器")
         }
-        return "\(L10n.interpolate("已连接：{0}", display.displayName)) (\(channelLabel(for: display)))"
+        return "\(L10n.interpolate("已连接：{0}", displayName)) (\(channelLabel))"
     }
 }

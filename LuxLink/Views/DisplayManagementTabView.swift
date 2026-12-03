@@ -20,6 +20,7 @@ struct DisplayManagementTabView: View {
 
     private var sectionsStack: some View {
         VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
+            DisplayBrightnessProfilesSection(engine: engine)
             inputSourceSection
             clockScheduleSection
             topologySection

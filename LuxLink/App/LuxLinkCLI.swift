@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import Foundation
 
 /// 命令行控制入口（对标 Lunar CLI，可通过 /Applications/LuxLink.app/Contents/MacOS/LuxLink 或 luxlink 命令调用）
@@ -93,6 +94,9 @@ enum LuxLinkCLI {
             print("Contrast   (0x12)   : \(info.initialContrast.map { "\($0)%" } ?? "Unsupported")")
             print("Volume     (0x62)   : \(info.initialVolume.map { "\($0)%" } ?? "Unsupported")")
             print("Input      (0x60)   : \(InputSourceOption.label(for: info.initialInputSource))")
+        } else if let externalName = softwareBrightnessScreenName() {
+            print("External Display    : \(externalName)")
+            print("Brightness Control  : \(L10n.text("软件调光"))")
         } else {
             print("External Display    : Not connected")
         }
@@ -139,7 +143,11 @@ enum LuxLinkCLI {
         }
         _ = sem.wait(timeout: .now() + 3.0)
         guard discoveredBox.value != nil else {
-            fputs(L10n.text("错误：未检测到支持 DDC/CI 的外接显示器。\n"), stderr)
+            if action == "brightness", softwareBrightnessScreenName() != nil {
+                fputs(L10n.interpolate("提示：'{0}' 需要 LuxLink 菜单栏主程序在运行（请先执行 open /Applications/LuxLink.app）。\n", action), stderr)
+            } else {
+                fputs(L10n.text("错误：未检测到支持 DDC/CI 的外接显示器。\n"), stderr)
+            }
             return 1
         }
 
@@ -173,6 +181,15 @@ enum LuxLinkCLI {
         } else {
             fputs(L10n.text("DDC 写入失败\n"), stderr)
             return 1
+        }
+    }
+
+    private static func softwareBrightnessScreenName() -> String? {
+        MainActor.assumeIsolated {
+            NSScreen.screens.first { screen in
+                guard let id = screen.displayID else { return false }
+                return CGDisplayIsBuiltin(id) == 0 && CGDisplayIsInMirrorSet(id) == 0
+            }?.localizedName
         }
     }
 }

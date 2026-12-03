@@ -155,7 +155,9 @@ struct SyncParametersSettingsSection: View {
                     .opacity(0.6)
 
                 LuxSliderRow(
-                    title: L10n.text("外接屏目标综合亮度（-85% 软件压暗 ~ 100% 硬件背光）"),
+                    title: L10n.text(engine.softwareBrightnessDisplay != nil
+                        ? "外接屏软件亮度"
+                        : "外接屏目标综合亮度（-85% 软件压暗 ~ 100% 硬件背光）"),
                     valueText: "\(engine.unifiedExternalBrightness)%",
                     value: Binding(
                         get: { Double(engine.unifiedExternalBrightness) },
@@ -168,7 +170,9 @@ struct SyncParametersSettingsSection: View {
                 )
 
                 HStack(spacing: 10) {
-                    Text(L10n.interpolate("硬件背光 {0}% · 软件压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
+                    Text(engine.softwareBrightnessDisplay != nil
+                        ? L10n.text("100% 为当前背光亮度")
+                        : L10n.interpolate("硬件背光 {0}% · 软件压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -598,6 +602,7 @@ struct CalibrationSettingsSection: View {
     @Bindable var engine: SyncEngine
     @State private var customBuiltInPercent: Int = 50
     @State private var customExternalPercent: Int = 50
+    @State private var guidedSelection: DisplayCalibrationSelection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: LuxDesignMetrics.sectionSpacing) {
@@ -605,6 +610,14 @@ struct CalibrationSettingsSection: View {
                 title: L10n.text("双屏亮度映射曲线与锚点列表"),
                 systemImage: "chart.xyaxis.line"
             ) {
+                Button(L10n.text("双屏校准向导")) {
+                    if let id = engine.primaryTopologyID, let name = engine.externalBrightnessDisplayName {
+                        guidedSelection = DisplayCalibrationSelection(id: id, name: name)
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .disabled(engine.primaryTopologyID.map { !engine.canCalibrateDisplay($0) } ?? true)
+                .help(L10n.text("校准需要启用内置屏并使用扩展显示"))
                 CalibrationCurveView(
                     points: engine.calibrationStore.points,
                     sampledCurve: engine.calibrationStore.sampledCurvePoints(
@@ -658,6 +671,9 @@ struct CalibrationSettingsSection: View {
                     }
                 }
             }
+        }
+        .sheet(item: $guidedSelection) { selection in
+            GuidedCalibrationView(engine: engine, selection: selection)
         }
     }
 }
@@ -828,6 +844,11 @@ struct ConfigAndSystemSettingsSection: View {
                             L10n.text("支持的控制指令"),
                             value: supportedFeaturesSummary(for: display)
                         )
+                    } else if let display = engine.softwareBrightnessDisplay {
+                        LabeledContent(L10n.text("已识别外接显示器"), value: display.name)
+                        LabeledContent(L10n.text("当前状态"), value: L10n.text("软件调光"))
+                        Text(L10n.text("100% 为当前背光亮度"))
+                            .foregroundStyle(.secondary)
                     } else {
                         LabeledContent(L10n.text("当前状态")) {
                             LuxStatusBadge(
@@ -853,6 +874,8 @@ struct ConfigAndSystemSettingsSection: View {
 
                 Divider()
                     .opacity(0.6)
+
+                DisplayDiagnosticCopyButton()
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L10n.text("零权限快捷键 & 命令行 CLI（无需辅助功能权限）"))

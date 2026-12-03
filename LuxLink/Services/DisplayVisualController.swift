@@ -28,8 +28,10 @@ public struct GammaAdjustmentFormula: Equatable, Sendable {
 }
 
 /// 负责屏幕软件调光（Sub-zero Dimming）、夜间护眼 Gamma（Night Mode）、系统 Night Shift / True Tone 联动及安全软件黑屏
+@MainActor
 public final class DisplayVisualController {
-    private var hasActiveGammaOverride = false
+    private var gammaDisplayIDs: Set<CGDirectDisplayID> = []
+    private var dimmingWindow: NSWindow?
 
     public init() {}
 
@@ -38,20 +40,12 @@ public final class DisplayVisualController {
         displayID: CGDirectDisplayID?,
         subZeroDimming: Double,
         nightModeWarmth: Double,
-        applyToAllDisplays: Bool = false
+        applyToAllDisplays: Bool = false,
+        softwareBrightnessDisplayID: CGDirectDisplayID? = nil,
+        independentlyDimmedDisplays: Set<CGDirectDisplayID> = []
     ) {
         let effectiveDimming = min(max(subZeroDimming, 0.0), 85.0)
         let effectiveWarmth = min(max(nightModeWarmth, 0.0), 100.0)
-
-        guard effectiveDimming > 0.05 || effectiveWarmth > 0.05 else {
-            restoreSystemGamma()
-            return
-        }
-
-        let formula = GammaAdjustmentFormula.compute(
-            subZeroDimming: effectiveDimming,
-            nightModeWarmth: effectiveWarmth
-        )
 
         let targetIDs: [CGDirectDisplayID]
         if applyToAllDisplays {
@@ -62,25 +56,88 @@ public final class DisplayVisualController {
         } else if let displayID {
             targetIDs = [displayID]
         } else {
-            return
+            targetIDs = []
         }
 
-        for id in targetIDs {
-            CGSetDisplayTransferByFormula(
+        func dimming(for id: CGDirectDisplayID) -> Double {
+            if id == softwareBrightnessDisplayID || independentlyDimmedDisplays.contains(id) { return 0 }
+            return effectiveDimming
+        }
+        let adjustedIDs = targetIDs.filter { effectiveWarmth > 0.05 || dimming(for: $0) > 0.05 }
+        if !gammaDisplayIDs.isSubset(of: adjustedIDs) {
+            restoreSystemGamma()
+        }
+
+        for id in adjustedIDs {
+            let formula = GammaAdjustmentFormula.compute(
+                subZeroDimming: dimming(for: id),
+                nightModeWarmth: effectiveWarmth
+            )
+            if CGSetDisplayTransferByFormula(
                 id,
                 0.0, formula.redMax, 1.0,
                 0.0, formula.greenMax, 1.0,
                 0.0, formula.blueMax, 1.0
-            )
+            ) == .success {
+                gammaDisplayIDs.insert(id)
+            }
         }
-        hasActiveGammaOverride = true
+    }
+
+    nonisolated static func softwareDimmingOpacity(brightness: Int, subZeroDimming: Double) -> Double {
+        // Reserve some visible output at 0%, then continue dimming below zero.
+        let brightnessScale = 0.25 + 0.75 * Double(brightness.clamped(to: 0...100)) / 100.0
+        let subZeroScale = 1.0 - min(max(subZeroDimming, 0.0), 85.0) / 100.0
+        return 1.0 - brightnessScale * subZeroScale
+    }
+
+    func applySoftwareBrightness(displayID: CGDirectDisplayID?, brightness: Int, subZeroDimming: Double) {
+        let opacity = Self.softwareDimmingOpacity(brightness: brightness, subZeroDimming: subZeroDimming)
+        applyDimmingOpacity(displayID: displayID, opacity: opacity)
+    }
+
+    func applyDimmingOpacity(displayID: CGDirectDisplayID?, opacity: Double) {
+        guard opacity > 0, let displayID, NSApp != nil,
+              CGDisplayIsActive(displayID) != 0, CGDisplayIsBuiltin(displayID) == 0, CGDisplayIsInMirrorSet(displayID) == 0,
+              let screen = NSScreen.screens.first(where: { $0.displayID == displayID }) else {
+            clearSoftwareBrightness()
+            return
+        }
+
+        let window: NSWindow
+        if let dimmingWindow {
+            window = dimmingWindow
+        } else {
+            window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.backgroundColor = .black
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.animationBehavior = .none
+            window.level = .statusBar
+            window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+            window.isExcludedFromWindowsMenu = true
+            dimmingWindow = window
+        }
+        if window.frame != screen.frame {
+            window.setFrame(screen.frame, display: false)
+        }
+        window.alphaValue = opacity
+        if !window.isVisible {
+            window.orderFrontRegardless()
+        }
+    }
+
+    func clearSoftwareBrightness() {
+        dimmingWindow?.close()
+        dimmingWindow = nil
     }
 
     /// 恢复系统原生 ColorSync 色彩查找表（App 退出或关闭软件调光时调用）
     public func restoreSystemGamma() {
-        guard hasActiveGammaOverride else { return }
+        guard !gammaDisplayIDs.isEmpty else { return }
         CGDisplayRestoreColorSyncSettings()
-        hasActiveGammaOverride = false
+        gammaDisplayIDs.removeAll()
     }
 }
 

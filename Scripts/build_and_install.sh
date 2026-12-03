@@ -15,44 +15,57 @@ else
     echo "Warning: xcodegen not found; skipping .xcodeproj generation."
 fi
 
+build_with_command_line_tools() {
+    local sdk_path file
+    local swift_files=()
+    sdk_path="$(xcrun --show-sdk-path)"
+    mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+    while IFS= read -r -d '' file; do
+        swift_files+=("$file")
+    done < <(find "$ROOT_DIR/LuxLink/App" "$ROOT_DIR/LuxLink/Models" "$ROOT_DIR/LuxLink/Services" "$ROOT_DIR/LuxLink/Views" -name "*.swift" -print0)
+
+    swiftc \
+        -target arm64-apple-macosx26.0 \
+        -sdk "$sdk_path" \
+        -swift-version 5 \
+        -O \
+        -import-objc-header "$ROOT_DIR/LuxLink/Bridge/LuxLink-Bridging-Header.h" \
+        -framework SwiftUI \
+        -framework AppKit \
+        -framework AppIntents \
+        -framework Charts \
+        -framework CoreGraphics \
+        -framework CoreFoundation \
+        -framework IOKit \
+        -framework Carbon \
+        -framework ServiceManagement \
+        "${swift_files[@]}" \
+        -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+
+    if [[ -f "$ROOT_DIR/LuxLink/App/AppIcon.icns" ]]; then
+        cp "$ROOT_DIR/LuxLink/App/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+    fi
+    for localization in "$ROOT_DIR"/LuxLink/Resources/*.lproj; do
+        cp -R "$localization" "$APP_BUNDLE/Contents/Resources/"
+    done
+    sed -e "s|\$(EXECUTABLE_NAME)|$APP_NAME|g" \
+        -e "s|\$(PRODUCT_BUNDLE_IDENTIFIER)|$BUNDLE_ID|g" \
+        "$ROOT_DIR/LuxLink/App/Info.plist" > "$APP_BUNDLE/Contents/Info.plist"
+}
+
 echo "==> [2/5] Preparing $APP_BUNDLE..."
 rm -rf "$APP_BUNDLE"
-mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
 echo "==> [3/5] Compiling Swift sources (arm64, macOS 26.0+, no sandbox)..."
-SDK_PATH="$(xcrun --show-sdk-path)"
-SWIFT_FILES=()
-while IFS= read -r -d '' file; do
-    SWIFT_FILES+=("$file")
-done < <(find "$ROOT_DIR/LuxLink/App" "$ROOT_DIR/LuxLink/Models" "$ROOT_DIR/LuxLink/Services" "$ROOT_DIR/LuxLink/Views" -name "*.swift" -print0)
-
-swiftc \
-    -target arm64-apple-macosx26.0 \
-    -sdk "$SDK_PATH" \
-    -swift-version 5 \
-    -O \
-    -import-objc-header "$ROOT_DIR/LuxLink/Bridge/LuxLink-Bridging-Header.h" \
-    -framework SwiftUI \
-    -framework AppKit \
-    -framework Charts \
-    -framework CoreGraphics \
-    -framework CoreFoundation \
-    -framework IOKit \
-    -framework Carbon \
-    -framework ServiceManagement \
-    "${SWIFT_FILES[@]}" \
-    -o "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
-
-echo "==> [4/5] Writing Info.plist, Resources & Code Signing..."
-if [[ -f "$ROOT_DIR/LuxLink/App/AppIcon.icns" ]]; then
-    cp "$ROOT_DIR/LuxLink/App/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+if xcrun --find appintentsmetadataprocessor >/dev/null 2>&1; then
+    xcodebuild -project "$ROOT_DIR/LuxLink.xcodeproj" -target "$APP_NAME" -configuration Release \
+        -sdk macosx ARCHS=arm64 CONFIGURATION_BUILD_DIR="$BUILD_DIR"
+else
+    echo "Building with Command Line Tools. In Shortcuts, use Run Shell Script with the LuxLink CLI."
+    build_with_command_line_tools
 fi
-for localization in "$ROOT_DIR"/LuxLink/Resources/*.lproj; do
-    cp -R "$localization" "$APP_BUNDLE/Contents/Resources/"
-done
-sed -e "s|\$(EXECUTABLE_NAME)|$APP_NAME|g" \
-    -e "s|\$(PRODUCT_BUNDLE_IDENTIFIER)|$BUNDLE_ID|g" \
-    "$ROOT_DIR/LuxLink/App/Info.plist" > "$APP_BUNDLE/Contents/Info.plist"
+
+echo "==> [4/5] Checking Info.plist and signing..."
 plutil -lint "$APP_BUNDLE/Contents/Info.plist"
 
 codesign --force --deep --sign - \

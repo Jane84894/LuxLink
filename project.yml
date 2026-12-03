@@ -47,6 +47,7 @@ targets:
       - sdk: CoreGraphics.framework
       - sdk: CoreFoundation.framework
       - sdk: AppKit.framework
+      - sdk: AppIntents.framework
       - sdk: SwiftUI.framework
       - sdk: Charts.framework
       - sdk: ServiceManagement.framework

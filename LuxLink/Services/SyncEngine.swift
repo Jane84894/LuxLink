@@ -40,6 +40,29 @@ public final class SyncEngine {
     public let calibrationStore: CalibrationStore
     public let presetStore: PresetStore
     private let userDefaults: UserDefaults
+    private let displayProfiles: DisplayProfileStore
+    let externalGroup: ExternalBrightnessGroup
+    private(set) var primaryTopologyID: CGDirectDisplayID?
+    private var primaryProfileKey: String?
+    private var isLoadingProfile = false
+    private(set) var groupBrightness = 50
+    private(set) var automaticHoldUntil: Date?
+    private var automaticHoldTask: Task<Void, Never>?
+    private var needsAutomaticResume = false
+    private var pendingPrimaryBrightnessRestore: CGDirectDisplayID?
+    private(set) var guidedCalibrationDisplayID: CGDirectDisplayID?
+    private var calibrationStart: (builtIn: Float, virtual: Float, external: Int, preview: Bool, anchor: Float?)?
+
+    var isAutomaticDimmingPaused: Bool { automaticHoldUntil != nil }
+    private var allowsAutomaticDimming: Bool {
+        !isAutomaticDimmingPaused && guidedCalibrationDisplayID == nil && !isDisplaysAsleep
+    }
+    private var automaticBrightnessSource: Float? {
+        !isStarted || topologyItems.contains(where: \.isBuiltIn) ? effectiveBuiltInBrightness : nil
+    }
+    var primaryBrightnessProfile: DisplayBrightnessProfile {
+        primaryProfileKey.flatMap(displayProfiles.profile(for:)) ?? DisplayBrightnessProfile()
+    }
     private let brightnessMonitor: BrightnessMonitor
     private let ddcController: DDCController
     private let visualController: DisplayVisualController
@@ -53,12 +76,19 @@ public final class SyncEngine {
     public var syncMode: SyncMode {
         didSet {
             userDefaults.set(syncMode.rawValue, forKey: Self.syncModeKey)
+            guard !isLoadingProfile else { return }
+            updatePrimaryProfile {
+                $0.mode = syncMode
+                if syncMode == .manual { $0.lastBrightness = unifiedExternalBrightness }
+            }
             hasManualPreviewAdjustment = false
             updateClockTimer()
             if syncMode == .synced {
                 syncCurrentBrightnessToExternal(force: true)
             } else if syncMode == .clock {
                 applyClockSchedule(force: true)
+            } else {
+                cancelBrightnessRamp(at: Double(unifiedExternalBrightness))
             }
         }
     }
@@ -74,7 +104,7 @@ public final class SyncEngine {
             if let data = try? JSONEncoder().encode(schedule) {
                 userDefaults.set(data, forKey: Self.scheduleKey)
             }
-            if syncMode == .clock {
+            if syncMode == .clock && !isLoadingProfile {
                 applyClockSchedule(force: true)
             }
         }
@@ -91,7 +121,7 @@ public final class SyncEngine {
     }
 
     public var externalBrightness: Int = 50
-    /// 外接屏综合亮度（-85...100）：0...100 为硬件 DDC 背光，-85...-1 为硬件 0% 叠加软件压暗
+    /// 外接屏综合亮度（-85...100），按连接状态使用硬件背光或软件调光
     public var unifiedExternalBrightness: Int = 50
     public var externalContrast: Int = 75
     public var externalVolume: Int = 50
@@ -121,17 +151,25 @@ public final class SyncEngine {
     public private(set) var isDraggingExternalSlider: Bool = false
     public private(set) var hasManualPreviewAdjustment: Bool = false
     public private(set) var connectedDisplay: ExternalDisplayInfo?
+    public private(set) var softwareBrightnessDisplay: DisplayTopologyItem?
     public private(set) var topologyItems: [DisplayTopologyItem] = []
+
+    public var canAdjustExternalBrightness: Bool { connectedDisplay != nil || softwareBrightnessDisplay != nil }
+    public var externalBrightnessDisplayName: String? { connectedDisplay?.displayName ?? softwareBrightnessDisplay?.name }
 
     // MARK: - 软件调光、夜间护眼、系统状态与特殊模式
 
     public var subZeroDimming: Int {
         didSet {
-            let clamped = subZeroDimming.clamped(to: 0...85)
+            let limit = max(0, -primaryBrightnessProfile.minimumBrightness)
+            let clamped = subZeroDimming.clamped(to: 0...limit)
             if subZeroDimming != clamped { subZeroDimming = clamped }
             userDefaults.set(clamped, forKey: Self.subZeroDimmingKey)
             if externalBrightness == 0 && !isUpdatingUnifiedInternally {
                 unifiedExternalBrightness = -clamped
+                if syncMode == .manual && !isLoadingProfile && guidedCalibrationDisplayID == nil {
+                    updatePrimaryProfile { $0.lastBrightness = -clamped }
+                }
             }
             applyCurrentVisualGamma()
         }
@@ -232,6 +270,7 @@ public final class SyncEngine {
             if ddcWriteIntervalMs != clamped { ddcWriteIntervalMs = clamped }
             userDefaults.set(clamped, forKey: Self.ddcWriteIntervalKey)
             ddcController.setMinimumWriteInterval(Double(clamped) / 1000.0)
+            externalGroup.setWriteInterval(Double(clamped) / 1000.0)
         }
     }
 
@@ -268,6 +307,10 @@ public final class SyncEngine {
     public var isLaunchAtLoginEnabled: Bool = false
 
     private var reconnectWorkItem: DispatchWorkItem?
+    private var pendingReconnectReason: DisplayDiagnostics.ReconnectReason = .manual
+    private var connectionProbeTimeout: Task<Void, Never>?
+    private var connectionRevision = 0
+    private var isInspectingConnection = false
     private let observerBag = WorkspaceObserverBag()
     private var manualPreviewBuiltInAnchor: Float?
     private var lastErrorReconnectTime: Date?
@@ -295,6 +338,9 @@ public final class SyncEngine {
         self.calibrationStore = calibrationStore
         self.presetStore = presetStore
         self.userDefaults = userDefaults
+        let profiles = DisplayProfileStore(defaults: userDefaults)
+        self.displayProfiles = profiles
+        self.externalGroup = ExternalBrightnessGroup(profiles: profiles)
         self.brightnessMonitor = brightnessMonitor
         self.ddcController = ddcController
         self.visualController = DisplayVisualController()
@@ -366,6 +412,7 @@ public final class SyncEngine {
         self.nightModeWarmth = storedWarmth.clamped(to: 0...100)
         self.applyGammaToAllDisplays = defaults.bool(forKey: Self.applyGammaAllKey)
         self.unifiedExternalBrightness = self.subZeroDimming > 0 ? -self.subZeroDimming : 50
+        self.externalBrightness = max(0, self.unifiedExternalBrightness)
         self.currentAnimatedBrightness = Double(self.unifiedExternalBrightness)
         self.currentAnimatedSubZero = Double(self.subZeroDimming)
         self.currentAnimatedWarmth = self.isNightModeEnabled ? Double(self.nightModeWarmth) : 0.0
@@ -419,46 +466,165 @@ public final class SyncEngine {
 
     /// 扫描外接显示器、探测全套 VCP 支持与初值，并更新多屏拓扑
     public func refreshConnectionNow() {
+        guard !isDisplaysAsleep else { return }
+        reconnectWorkItem?.cancel()
+        connectionProbeTimeout?.cancel()
+        connectionRevision += 1
+        let revision = connectionRevision
+        isInspectingConnection = true
         topologyItems = DisplayTopologyService.snapshot()
         refreshSystemDisplayStates()
 
-        let fallbackName = NSScreen.screens
-            .first(where: { screen in
-                guard let id = screen.displayID else { return false }
-                return CGDisplayIsBuiltin(id) == 0
-            })?
-            .localizedName
+        DisplayDiagnostics.shared.record(.reconnect(reason: pendingReconnectReason))
+        pendingReconnectReason = .manual
+        let externalDisplays = topologyItems.filter { !$0.isBuiltIn }
+        let primary = externalDisplays.first(where: { $0.id == primaryTopologyID && !$0.isMirrored })
+            ?? externalDisplays.first(where: { $0.isMain && !$0.isMirrored })
+            ?? externalDisplays.first(where: { !$0.isMirrored })
+            ?? externalDisplays.first
+        if let id = guidedCalibrationDisplayID,
+           !externalDisplays.contains(where: { $0.id == id && !$0.isMirrored })
+            || !topologyItems.contains(where: { $0.isBuiltIn && !$0.isMirrored }) {
+            finishGuidedCalibration(measurements: nil)
+        }
+        let changedDisplay = primaryTopologyID != primary?.id || primaryProfileKey != primary?.brightnessProfileKey
+        if changedDisplay {
+            ddcController.invalidateConnection()
+            visualController.clearSoftwareBrightness()
+            connectedDisplay = nil
+            softwareBrightnessDisplay = nil
+            primaryTopologyID = primary?.id
+            if pendingPrimaryBrightnessRestore != primaryTopologyID { pendingPrimaryBrightnessRestore = nil }
+            activatePrimaryProfile(for: primary)
+        }
+        externalGroup.refresh(items: topologyItems, primaryID: primary?.id,
+                              interval: Double(ddcWriteIntervalMs) / 1000,
+                              builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
+                              allowsAutomatic: allowsAutomaticDimming)
+        if let deadline = automaticHoldUntil, deadline <= Date() { resumeAutomaticDimming() }
+        flushPendingAutomaticResume()
+        updateClockTimer()
+        guard let primary else {
+            isInspectingConnection = false
+            updateExternalConnection(nil, topology: topologyItems)
+            DisplayDiagnostics.shared.record(.probe(result: .unavailable))
+            return
+        }
 
-        ddcController.reconnectAndInspect(fallbackDisplayName: fallbackName) { [weak self] info in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.connectedDisplay = info
-                if let info {
-                    self.statusNote = info.supportsDDCRead
-                        ? nil
-                        : L10n.interpolate("已连接 {0}，当前以单向 DDC 写入模式运行", info.displayName)
-                    if let b = info.initialBrightness {
-                        self.externalBrightness = b
-                        self.unifiedExternalBrightness = (b == 0 && self.subZeroDimming > 0) ? -self.subZeroDimming : b
-                        self.currentAnimatedBrightness = Double(self.unifiedExternalBrightness)
-                    }
-                    if let c = info.initialContrast { self.externalContrast = c }
-                    if let v = info.initialVolume { self.externalVolume = v }
-                    if let input = info.initialInputSource { self.externalInputSource = input }
-                    if let gain = info.initialColorGain { self.externalColorGain = gain }
-
-                    self.applyCurrentVisualGamma(immediate: true)
-
-                    if self.syncMode == .synced && !self.isDraggingExternalSlider && !self.hasManualPreviewAdjustment {
-                        self.syncCurrentBrightnessToExternal(force: true)
-                    } else if self.syncMode == .clock && !self.isDraggingExternalSlider {
-                        self.applyClockSchedule(force: true)
-                    }
-                } else {
-                    self.statusNote = L10n.text("未检测到外接显示器")
-                    self.lastSyncedBrightness = nil
+        let brightnessAtScanStart = unifiedExternalBrightness
+        let recovery = softwareBrightnessDisplay.flatMap { software -> (displayID: CGDirectDisplayID, percent: Int)? in
+            guard primary.id == software.id else { return nil }
+            return (software.id, max(0, brightnessAtScanStart))
+        }
+        if softwareBrightnessDisplay != nil { applySoftwareBrightness() }
+        connectionProbeTimeout = Task { @MainActor [weak self] in
+            // IOAVService can stall in the driver without returning an error.
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let self, self.connectionRevision == revision else { return }
+            DisplayDiagnostics.shared.record(.probe(result: .timedOut))
+            self.updateExternalConnection(nil, topology: self.topologyItems,
+                                          preserveCurrentBrightness: self.shouldPreservePrimaryBrightness(since: brightnessAtScanStart))
+        }
+        ddcController.reconnectAndInspect(
+            targetDisplayID: primary.id,
+            fallbackDisplayName: primary.name,
+            restoringBrightness: recovery,
+            onBrightnessWriteFailure: { [weak self] in
+                Task { @MainActor [weak self] in
+                    self?.handleBrightnessWriteFailure(revision: revision)
                 }
             }
+        ) { [weak self] info in
+            Task { @MainActor [weak self] in
+                guard let self, self.connectionRevision == revision, !self.isDisplaysAsleep else { return }
+                self.connectionProbeTimeout?.cancel()
+                self.isInspectingConnection = false
+                if info != nil, recovery == nil, self.softwareBrightnessDisplay != nil {
+                    // A late result must confirm the current brightness before removing the software filter.
+                    self.refreshConnectionNow()
+                    return
+                }
+                let restored = recovery.flatMap { info?.displayID == $0.displayID ? $0.percent : nil }
+                self.updateExternalConnection(
+                    info, topology: self.topologyItems, restoredBrightness: restored,
+                    preserveCurrentBrightness: self.shouldPreservePrimaryBrightness(since: brightnessAtScanStart)
+                )
+                if info != nil { self.pendingPrimaryBrightnessRestore = nil }
+                DisplayDiagnostics.shared.record(.probe(result: info != nil ? .hardware : self.softwareBrightnessDisplay != nil ? .software : .unavailable))
+            }
+        }
+    }
+
+    private func shouldPreservePrimaryBrightness(since scanBrightness: Int) -> Bool {
+        isAutomaticDimmingPaused || guidedCalibrationDisplayID != nil || hasManualPreviewAdjustment
+            || (pendingPrimaryBrightnessRestore != nil && pendingPrimaryBrightnessRestore == primaryTopologyID)
+            || (syncMode == .manual && primaryBrightnessProfile.lastBrightness != nil)
+            || scanBrightness != unifiedExternalBrightness
+    }
+
+    func updateExternalConnection(
+        _ info: ExternalDisplayInfo?,
+        topology: [DisplayTopologyItem],
+        restoredBrightness: Int? = nil,
+        preserveCurrentBrightness: Bool = false
+    ) {
+        let wasControllable = canAdjustExternalBrightness
+        let preserveBrightness = softwareBrightnessDisplay != nil || isDraggingExternalSlider || preserveCurrentBrightness
+            || (!wasControllable && hasManualPreviewAdjustment)
+        let softwareWasActive = softwareBrightnessDisplay != nil
+        let softwareCandidates = topology.filter { !$0.isBuiltIn && !$0.isMirrored }
+        let softwareTarget: DisplayTopologyItem?
+        if let primaryTopologyID {
+            softwareTarget = softwareCandidates.first { $0.id == primaryTopologyID }
+        } else {
+            softwareTarget = softwareCandidates.first(where: { $0.id == softwareBrightnessDisplay?.id }) ?? softwareCandidates.first
+        }
+        topologyItems = topology
+        connectedDisplay = info
+        softwareBrightnessDisplay = info == nil ? softwareTarget : nil
+        if softwareWasActive != (softwareBrightnessDisplay != nil) {
+            DisplayDiagnostics.shared.record(.softwareFallback(active: softwareBrightnessDisplay != nil))
+        }
+
+        if let info {
+            statusNote = info.supportsDDCRead
+                ? nil
+                : L10n.interpolate("已连接 {0}，当前以单向 DDC 写入模式运行", info.displayName)
+            if !preserveBrightness, let brightness = info.initialBrightness {
+                unifiedExternalBrightness = primaryBrightnessProfile.constrainedBrightness(brightness == 0 && subZeroDimming > 0 ? -subZeroDimming : brightness)
+                externalBrightness = max(0, unifiedExternalBrightness)
+                currentAnimatedBrightness = Double(unifiedExternalBrightness)
+            }
+            if let contrast = info.initialContrast { externalContrast = contrast }
+            if let volume = info.initialVolume { externalVolume = volume }
+            externalInputSource = info.initialInputSource
+            if let gain = info.initialColorGain { externalColorGain = gain }
+        } else {
+            lastSyncedBrightness = nil
+            if softwareBrightnessDisplay != nil {
+                statusNote = L10n.text("软件调光已启用，100% 为当前背光亮度")
+                if !wasControllable && !preserveBrightness && syncMode == .manual && lastScheduledBrightnessTarget == nil && subZeroDimming == 0 {
+                    externalBrightness = 100
+                    unifiedExternalBrightness = 100
+                    cancelBrightnessRamp(at: 100)
+                }
+            } else {
+                statusNote = L10n.text(topology.contains(where: { !$0.isBuiltIn })
+                    ? "镜像模式下无法单独为外接屏软件调光"
+                    : "未检测到外接显示器")
+            }
+        }
+
+        applyCurrentVisualGamma(immediate: true)
+        guard canAdjustExternalBrightness else { return }
+        if allowsAutomaticDimming && syncMode == .synced && !isDraggingExternalSlider && !hasManualPreviewAdjustment {
+            syncCurrentBrightnessToExternal(force: true)
+        } else if allowsAutomaticDimming && syncMode == .clock && !isDraggingExternalSlider {
+            applyClockSchedule(force: true)
+        } else if let info,
+                  (preserveBrightness && restoredBrightness != max(0, unifiedExternalBrightness))
+                    || (info.initialBrightness.map { $0 < primaryBrightnessProfile.minimumBrightness } ?? false) {
+            applyUnifiedValues(unifiedExternalBrightness, sendHardware: true, isTransitionStep: false, forceHardwareWrite: true)
         }
     }
 
@@ -472,19 +638,25 @@ public final class SyncEngine {
         setManualUnifiedBrightness(value.clamped(to: 0...100))
     }
 
-    /// 综合亮度滑块调节（-85...100）：>=0 对应硬件 DDC，-85...-1 对应硬件 0% 叠加软件压暗
+    /// 综合亮度滑块调节（-85...100），硬件和软件模式共用亮度目标
     public func setManualUnifiedBrightness(_ value: Int) {
-        let clamped = value.clamped(to: CalibrationPoint.minExternal...CalibrationPoint.maxExternal)
+        let clamped = primaryBrightnessProfile.constrainedBrightness(value)
+        updatePrimaryProfile { $0.lastBrightness = clamped }
+        previewPrimaryBrightness(clamped)
+        presentDualScreenOSD()
+    }
+
+    private func previewPrimaryBrightness(_ clamped: Int, sendHardware: Bool = true) {
         shouldShowOSDOnCurrentRamp = false
         cancelBrightnessRamp(at: Double(clamped))
         hasManualPreviewAdjustment = true
         manualPreviewBuiltInAnchor = effectiveBuiltInBrightness
-        applyUnifiedValues(clamped, sendHardware: true, isTransitionStep: false, forceHardwareWrite: false)
-        presentDualScreenOSD()
+        applyUnifiedValues(clamped, sendHardware: sendHardware, isTransitionStep: false, forceHardwareWrite: false)
     }
 
     /// 当外接与内置均已到达 0% 后继续触发降低亮度（F1 / ⌥F1 / ⌃⌥↓ / 界面 − 按钮）自动步入软件压暗区间
     public func stepBrightnessDown() {
+        guard allowsAutomaticDimming else { return }
         if isStarted, let live = brightnessMonitor.readBuiltInBrightness() {
             builtInBrightness = live
         }
@@ -512,8 +684,7 @@ public final class SyncEngine {
             shouldShowOSDOnCurrentRamp = true
             animateUnifiedExternalBrightness(to: target, forceWrite: false)
         } else {
-            let nextExt = max(CalibrationPoint.minExternal, unifiedExternalBrightness - subZeroStepPercent)
-            applyUnifiedValues(nextExt, sendHardware: true, isTransitionStep: false, forceHardwareWrite: false)
+            applyManualBrightnessStep(unifiedExternalBrightness - subZeroStepPercent)
         }
         presentDualScreenOSD()
         statusNote = String(
@@ -525,6 +696,7 @@ public final class SyncEngine {
 
     /// 从零下软件压暗区间逐级回升（F2 / ⌥F2 / ⌃⌥↑ / 界面 + 按钮），回到 0% 后交还硬件背光
     public func stepBrightnessUp() {
+        guard allowsAutomaticDimming else { return }
         if virtualSubZeroBuiltIn < 0 {
             let virtualStep = Float(subZeroStepPercent) / 100.0
             let nextVirtual = virtualSubZeroBuiltIn + virtualStep
@@ -536,8 +708,7 @@ public final class SyncEngine {
                 shouldShowOSDOnCurrentRamp = true
                 syncCurrentBrightnessToExternal(force: true)
             } else {
-                let nextExt = min(CalibrationPoint.maxExternal, unifiedExternalBrightness + subZeroStepPercent)
-                applyUnifiedValues(nextExt, sendHardware: true, isTransitionStep: false, forceHardwareWrite: false)
+                applyManualBrightnessStep(unifiedExternalBrightness + subZeroStepPercent)
             }
             presentDualScreenOSD()
             statusNote = virtualSubZeroBuiltIn == 0
@@ -547,6 +718,12 @@ public final class SyncEngine {
             let nextExt = min(0, unifiedExternalBrightness + subZeroStepPercent)
             setManualUnifiedBrightness(nextExt)
         }
+    }
+
+    private func applyManualBrightnessStep(_ requested: Int) {
+        let brightness = primaryBrightnessProfile.constrainedBrightness(requested)
+        updatePrimaryProfile { $0.lastBrightness = brightness }
+        applyUnifiedValues(brightness, sendHardware: true, isTransitionStep: false, forceHardwareWrite: false)
     }
 
     /// 供单元测试模拟内置屏亮度变化
@@ -608,6 +785,7 @@ public final class SyncEngine {
             builtInBrightness: currentBuiltIn,
             externalBrightness: currentExt
         )
+        persistPrimaryCurve()
         hasManualPreviewAdjustment = false
         manualPreviewBuiltInAnchor = nil
         statusNote = String(
@@ -622,6 +800,7 @@ public final class SyncEngine {
 
     public func removeCalibrationPoint(id: UUID) {
         calibrationStore.removePoint(id: id)
+        persistPrimaryCurve()
         hasManualPreviewAdjustment = false
         if syncMode == .synced {
             syncCurrentBrightnessToExternal(force: true)
@@ -630,6 +809,7 @@ public final class SyncEngine {
 
     public func applyCurvePreset(_ preset: CalibrationCurvePreset) {
         calibrationStore.applyCurvePreset(preset)
+        persistPrimaryCurve()
         hasManualPreviewAdjustment = false
         statusNote = L10n.interpolate("已应用映射曲线：{0}", preset.displayName)
         if syncMode == .synced {
@@ -639,6 +819,7 @@ public final class SyncEngine {
 
     public func setCalibrationCurveMode(_ mode: CalibrationCurveMode) {
         calibrationStore.curveMode = mode
+        persistPrimaryCurve()
         if syncMode == .synced {
             syncCurrentBrightnessToExternal(force: true)
         }
@@ -646,6 +827,7 @@ public final class SyncEngine {
 
     public func resetCalibrationToDefault() {
         calibrationStore.resetToDefault()
+        persistPrimaryCurve()
         hasManualPreviewAdjustment = false
         statusNote = L10n.text("已重置为默认线性映射")
         if syncMode == .synced {
@@ -660,6 +842,7 @@ public final class SyncEngine {
         ) / 100.0
         let extClamped = externalPercent.clamped(to: CalibrationPoint.minExternal...CalibrationPoint.maxExternal)
         calibrationStore.addOrUpdatePoint(builtInBrightness: builtInFloat, externalBrightness: extClamped)
+        persistPrimaryCurve()
         hasManualPreviewAdjustment = false
         statusNote = L10n.interpolate("已写入校准点：内屏 {0}% → 外屏 {1}%", builtInPercent, extClamped)
         if syncMode == .synced {
@@ -747,7 +930,8 @@ public final class SyncEngine {
             calibrationCurveMode: calibrationStore.curveMode,
             calibrationPoints: calibrationStore.points,
             presets: presetStore.presets,
-            menuBarConfiguration: menuBarConfiguration
+            menuBarConfiguration: menuBarConfiguration,
+            displayProfiles: displayProfiles.profiles
         )
     }
 
@@ -760,6 +944,7 @@ public final class SyncEngine {
     }
 
     public func applyConfigSnapshot(_ snapshot: LuxLinkConfigSnapshot) {
+        isLoadingProfile = true
         hasManualPreviewAdjustment = false
         manualPreviewBuiltInAnchor = nil
 
@@ -777,6 +962,16 @@ public final class SyncEngine {
 
         calibrationStore.curveMode = snapshot.calibrationCurveMode
         calibrationStore.replacePoints(snapshot.calibrationPoints)
+        var importedPrimary: DisplayBrightnessProfile?
+        if let profiles = snapshot.displayProfiles {
+            displayProfiles.replace(profiles)
+            importedPrimary = primaryProfileKey.flatMap(displayProfiles.profile(for:))
+            if let importedPrimary {
+                calibrationStore.curveMode = importedPrimary.curveMode
+                calibrationStore.replacePoints(importedPrimary.points)
+            }
+        }
+        persistPrimaryCurve()
         presetStore.replacePresets(snapshot.presets)
         menuBarConfiguration = snapshot.menuBarConfiguration
 
@@ -785,7 +980,19 @@ public final class SyncEngine {
         isNightModeEnabled = snapshot.isNightModeEnabled
         subZeroDimming = snapshot.subZeroDimming
 
-        syncMode = snapshot.syncMode
+        syncMode = importedPrimary?.mode ?? snapshot.syncMode
+        updatePrimaryProfile { $0.mode = syncMode }
+        isLoadingProfile = false
+        updateClockTimer()
+        if syncMode == .manual, let brightness = importedPrimary?.lastBrightness {
+            cancelBrightnessRamp(at: Double(brightness))
+            applyUnifiedValues(brightness, sendHardware: true, isTransitionStep: false, forceHardwareWrite: true)
+        }
+        if snapshot.displayProfiles != nil {
+            externalGroup.restoreProfiles(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
+                                          allowsAutomatic: allowsAutomaticDimming)
+        }
+        if allowsAutomaticDimming { refreshAutomaticBrightness(resumeGroup: false) }
         saveAllConfiguration()
         statusNote = L10n.interpolate("已导入配置方案，包含 {0} 个校准点", calibrationStore.points.count)
     }
@@ -816,6 +1023,8 @@ public final class SyncEngine {
 
         calibrationStore.curveMode = .smoothSpline
         calibrationStore.resetToDefault()
+        displayProfiles.replace([:])
+        persistPrimaryCurve()
         presetStore.resetToBuiltIn()
         menuBarConfiguration = .preset(.simplified)
 
@@ -825,6 +1034,8 @@ public final class SyncEngine {
         subZeroDimming = 0
 
         syncMode = .synced
+        externalGroup.restoreProfiles(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
+                                      allowsAutomatic: allowsAutomaticDimming)
         saveAllConfiguration()
         statusNote = L10n.text("已恢复出厂默认参数与状态栏简洁布局")
     }
@@ -844,12 +1055,10 @@ public final class SyncEngine {
 
         if preset.syncMode == .manual {
             shouldShowOSDOnCurrentRamp = true
-            if preset.externalBrightness == 0 && preset.subZeroDimming > 0 {
-                animateUnifiedExternalBrightness(to: -preset.subZeroDimming, forceWrite: true)
-            } else {
-                animateUnifiedExternalBrightness(to: preset.externalBrightness, forceWrite: true)
-                subZeroDimming = preset.subZeroDimming
-            }
+            let requested = preset.externalBrightness == 0 ? -preset.subZeroDimming : preset.externalBrightness
+            let brightness = primaryBrightnessProfile.constrainedBrightness(requested)
+            updatePrimaryProfile { $0.lastBrightness = brightness }
+            animateUnifiedExternalBrightness(to: brightness, forceWrite: true)
             presentDualScreenOSD()
         }
 
@@ -1036,9 +1245,15 @@ public final class SyncEngine {
     }
 
     public func cleanupBeforeTerminate() {
+        finishGuidedCalibration(measurements: nil)
+        automaticHoldTask?.cancel()
+        connectionProbeTimeout?.cancel()
+        ddcController.invalidateConnection()
+        externalGroup.suspend()
         hotkeyMonitor?.stop()
         osdController.cleanup()
         blackOutManager.deactivate()
+        visualController.clearSoftwareBrightness()
         visualController.restoreSystemGamma()
     }
 
@@ -1053,7 +1268,7 @@ public final class SyncEngine {
     private func handleNativeBrightnessKey(_ key: BrightnessMediaKey, fine: Bool) -> Bool {
         guard !isDisplaysAsleep, let current = brightnessMonitor.readBuiltInBrightness() else { return false }
 
-        if current <= 0.005 {
+        if current <= 0.005 && allowsAutomaticDimming {
             if key == .down {
                 stepBrightnessDown()
                 return true
@@ -1085,7 +1300,11 @@ public final class SyncEngine {
             virtualSubZeroBuiltIn = 0.0
         }
 
-        if hasManualPreviewAdjustment,
+        if allowsAutomaticDimming {
+            externalGroup.applyAutomatic(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness)
+        }
+
+        if allowsAutomaticDimming, hasManualPreviewAdjustment,
            let anchor = manualPreviewBuiltInAnchor,
            abs(effectiveBuiltInBrightness - anchor) >= 0.05 {
             hasManualPreviewAdjustment = false
@@ -1109,7 +1328,8 @@ public final class SyncEngine {
     }
 
     private func syncCurrentBrightnessToExternal(force: Bool) {
-        let target = calibrationStore.interpolatedExternalBrightness(for: effectiveBuiltInBrightness)
+        guard allowsAutomaticDimming, let builtIn = automaticBrightnessSource else { return }
+        let target = primaryBrightnessProfile.constrainedBrightness(calibrationStore.interpolatedExternalBrightness(for: builtIn))
 
         if !force, let lastScheduledBrightnessTarget, lastScheduledBrightnessTarget == target {
             return
@@ -1119,10 +1339,11 @@ public final class SyncEngine {
     }
 
     private func applyClockSchedule(force: Bool) {
-        guard syncMode == .clock, !isDisplaysAsleep, !isDraggingExternalSlider else { return }
+        guard syncMode == .clock, allowsAutomaticDimming, !isDraggingExternalSlider else { return }
         let target = schedule.evaluate()
-        if force || lastScheduledBrightnessTarget != target.brightness {
-            animateUnifiedExternalBrightness(to: target.brightness, forceWrite: force)
+        let brightness = primaryBrightnessProfile.constrainedBrightness(target.brightness)
+        if force || lastScheduledBrightnessTarget != brightness {
+            animateUnifiedExternalBrightness(to: brightness, forceWrite: force)
         }
         if connectedDisplay?.supportsContrast == true && (force || externalContrast != target.contrast) {
             externalContrast = target.contrast
@@ -1132,7 +1353,7 @@ public final class SyncEngine {
 
     /// 统一亮度平滑过渡调度器（支持硬件 0~100 与零下软件压暗 -85~-1 跨零点丝滑衔接）
     private func animateUnifiedExternalBrightness(to target: Int, forceWrite: Bool) {
-        let clamped = target.clamped(to: CalibrationPoint.minExternal...CalibrationPoint.maxExternal)
+        let clamped = primaryBrightnessProfile.constrainedBrightness(target)
         lastScheduledBrightnessTarget = clamped
 
         let delta = Double(clamped) - currentAnimatedBrightness
@@ -1202,7 +1423,7 @@ public final class SyncEngine {
         osdController.show(
             builtInPercent: builtInPct,
             externalPercent: unifiedExternalBrightness,
-            externalName: connectedDisplay?.name,
+            externalName: externalBrightnessDisplayName,
             hideDelay: osdHideDelaySeconds,
             suppressSystemOSD: suppressSystemOSDWhenActive
         )
@@ -1214,7 +1435,7 @@ public final class SyncEngine {
         isTransitionStep: Bool,
         forceHardwareWrite: Bool
     ) {
-        let clamped = unified.clamped(to: CalibrationPoint.minExternal...CalibrationPoint.maxExternal)
+        let clamped = primaryBrightnessProfile.constrainedBrightness(unified)
         let wasSubZero = unifiedExternalBrightness < 0
         let targetHW = max(0, clamped)
         let targetSubZero = max(0, -clamped)
@@ -1231,18 +1452,20 @@ public final class SyncEngine {
             }
         }
 
-        if sendHardware && connectedDisplay != nil && (hwChanged || forceHardwareWrite || !isTransitionStep) {
+        if sendHardware && !isInspectingConnection && connectedDisplay != nil && (hwChanged || forceHardwareWrite || !isTransitionStep) {
             if forceHardwareWrite {
                 ddcController.resetWriteCache(for: DDCProtocol.vcpBrightness)
             }
+            let revision = connectionRevision
             ddcController.setBrightness(targetHW, isTransitionStep: isTransitionStep) { [weak self] ok, written in
                 Task { @MainActor [weak self] in
-                    guard let self, ok else { return }
+                    guard let self, ok, self.connectionRevision == revision, self.connectedDisplay != nil else { return }
                     self.lastSyncedBrightness = written
                     self.lastSyncDate = Date()
                 }
             }
         }
+        if softwareBrightnessDisplay != nil { applySoftwareBrightness() }
         applyLinkedContrastIfNeeded(forBrightness: targetHW)
     }
 
@@ -1274,12 +1497,7 @@ public final class SyncEngine {
             warmthRamp.cancel(at: targetWarmth)
             currentAnimatedSubZero = targetSubZero
             currentAnimatedWarmth = targetWarmth
-            visualController.applyGamma(
-                displayID: connectedDisplay?.displayID,
-                subZeroDimming: targetSubZero,
-                nightModeWarmth: targetWarmth,
-                applyToAllDisplays: applyGammaToAllDisplays
-            )
+            applyVisualEffects()
             return
         }
 
@@ -1304,12 +1522,7 @@ public final class SyncEngine {
         currentAnimatedSubZero = subSample.value
         currentAnimatedWarmth = warmSample.value
 
-        visualController.applyGamma(
-            displayID: connectedDisplay?.displayID,
-            subZeroDimming: subSample.value,
-            nightModeWarmth: warmSample.value,
-            applyToAllDisplays: applyGammaToAllDisplays
-        )
+        applyVisualEffects()
 
         if subSample.isFinished && warmSample.isFinished {
             observerBag.gammaRampTimer?.invalidate()
@@ -1317,25 +1530,54 @@ public final class SyncEngine {
         }
     }
 
+    private func applyVisualEffects() {
+        let softwareID = softwareBrightnessDisplay?.id
+        visualController.applyGamma(
+            displayID: connectedDisplay?.displayID ?? softwareID,
+            subZeroDimming: currentAnimatedSubZero,
+            nightModeWarmth: currentAnimatedWarmth,
+            applyToAllDisplays: applyGammaToAllDisplays,
+            softwareBrightnessDisplayID: softwareID,
+            independentlyDimmedDisplays: Set(externalGroup.displays.map(\.id))
+        )
+        applySoftwareBrightness()
+    }
+
+    private func applySoftwareBrightness() {
+        visualController.applySoftwareBrightness(
+            displayID: isDisplaysAsleep ? nil : softwareBrightnessDisplay?.id,
+            brightness: externalBrightness,
+            subZeroDimming: currentAnimatedSubZero
+        )
+    }
+
     private func updateClockTimer() {
         observerBag.clockTimer?.invalidate()
         observerBag.clockTimer = nil
-        guard syncMode == .clock else { return }
+        guard syncMode == .clock || !externalGroup.displays.isEmpty else { return }
         observerBag.clockTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
-                self?.applyClockSchedule(force: false)
+                guard let self, self.allowsAutomaticDimming else { return }
+                self.applyClockSchedule(force: false)
+                self.externalGroup.applyAutomatic(builtIn: self.automaticBrightnessSource, clock: self.schedule.evaluate().brightness)
             }
         }
     }
 
-    private func handleTransportError() {
+    private func handleTransportError(reconnectNote: String? = nil) {
         guard !isDisplaysAsleep else { return }
         let now = Date()
         if let last = lastErrorReconnectTime, now.timeIntervalSince(last) < 5.0 {
             return
         }
         lastErrorReconnectTime = now
-        scheduleReconnect(delay: 1.5, reason: L10n.text("DDC 通信中断，正在尝试重连"))
+        scheduleReconnect(delay: 1.5, reason: reconnectNote ?? L10n.text("DDC 通信中断，正在尝试重连"), event: .transportError)
+    }
+
+    private func handleBrightnessWriteFailure(revision: Int) {
+        guard connectionRevision == revision, connectedDisplay != nil, !isDisplaysAsleep else { return }
+        updateExternalConnection(nil, topology: DisplayTopologyService.snapshot())
+        handleTransportError(reconnectNote: statusNote)
     }
 
     private func registerSystemObservers() {
@@ -1347,7 +1589,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = false
-                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("系统休眠唤醒，正在重建外接屏连接"))
+                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("系统休眠唤醒，正在重建外接屏连接"), event: .wake)
             }
         }
         let screensWakeObserver = workspaceCenter.addObserver(
@@ -1357,7 +1599,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = false
-                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("屏幕唤醒，正在重建外接屏连接"))
+                self?.scheduleReconnect(delay: 1.5, reason: L10n.text("屏幕唤醒，正在重建外接屏连接"), event: .wake)
             }
         }
         let screensSleepObserver = workspaceCenter.addObserver(
@@ -1367,7 +1609,12 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = true
+                self?.finishGuidedCalibration(measurements: nil)
+                self?.ddcController.invalidateConnection()
+                self?.externalGroup.suspend()
                 self?.reconnectWorkItem?.cancel()
+                self?.connectionProbeTimeout?.cancel()
+                self?.visualController.clearSoftwareBrightness()
                 self?.statusNote = L10n.text("显示器已休眠，暂停同步")
             }
         }
@@ -1489,14 +1736,30 @@ public final class SyncEngine {
         }
     }
 
-    fileprivate func scheduleReconnect(delay: TimeInterval, reason: String) {
+    fileprivate func scheduleReconnect(delay: TimeInterval, reason: String, event: DisplayDiagnostics.ReconnectReason = .topologyChange) {
         reconnectWorkItem?.cancel()
+        pendingReconnectReason = event
         statusNote = reason
         let item = DispatchWorkItem { [weak self] in
             self?.refreshConnectionNow()
         }
         reconnectWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
+    }
+
+    fileprivate func handleDisplayReconfiguration() {
+        let activeIDs = Set(DisplayTopologyService.activeDisplayIDs())
+        if let id = primaryTopologyID, !activeIDs.contains(id) {
+            ddcController.invalidateConnection()
+            connectionRevision += 1
+        }
+        externalGroup.discardMissingDisplays(activeIDs)
+        if let id = guidedCalibrationDisplayID,
+           !activeIDs.contains(id) || !activeIDs.contains(where: { CGDisplayIsBuiltin($0) != 0 }) {
+            finishGuidedCalibration(measurements: nil)
+        }
+        if softwareBrightnessDisplay != nil { applySoftwareBrightness() }
+        scheduleReconnect(delay: 1.5, reason: L10n.text("显示器热插拔或拓扑变化，正在重建连接"))
     }
 }
 
@@ -1511,6 +1774,8 @@ private func displayReconfigCallback(
         .removeFlag,
         .enabledFlag,
         .disabledFlag,
+        .movedFlag,
+        .setModeFlag,
         .mirrorFlag,
         .unMirrorFlag
     ]
@@ -1518,7 +1783,7 @@ private func displayReconfigCallback(
 
     let engine = Unmanaged<SyncEngine>.fromOpaque(userInfo).takeUnretainedValue()
     Task { @MainActor in
-        engine.scheduleReconnect(delay: 1.5, reason: L10n.text("显示器热插拔或拓扑变化，正在重建连接"))
+        engine.handleDisplayReconfiguration()
     }
 }
 
@@ -1539,5 +1804,213 @@ private final class WorkspaceObserverBag: @unchecked Sendable {
         for token in defaultTokens { NotificationCenter.default.removeObserver(token) }
         let distCenter = DistributedNotificationCenter.default()
         for token in distributedTokens { distCenter.removeObserver(token) }
+    }
+}
+
+extension SyncEngine {
+    private func activatePrimaryProfile(for item: DisplayTopologyItem?) {
+        guard let item else {
+            primaryProfileKey = nil
+            return
+        }
+        let key = item.brightnessProfileKey
+        let stored = displayProfiles.profile(for: key)
+        var profile = stored ?? DisplayBrightnessProfile()
+        if stored == nil && displayProfiles.profiles.isEmpty {
+            profile.mode = syncMode
+            profile.points = calibrationStore.points
+            profile.curveMode = calibrationStore.curveMode
+        }
+        primaryProfileKey = key
+        displayProfiles.set(profile, for: key)
+        isLoadingProfile = true
+        calibrationStore.curveMode = profile.curveMode
+        calibrationStore.replacePoints(profile.points)
+        syncMode = profile.mode
+        isLoadingProfile = false
+        hasManualPreviewAdjustment = false
+        manualPreviewBuiltInAnchor = nil
+        lastScheduledBrightnessTarget = nil
+        let initial = profile.constrainedBrightness(profile.lastBrightness ?? 100)
+        cancelBrightnessRamp(at: Double(initial))
+        unifiedExternalBrightness = initial
+        externalBrightness = max(0, initial)
+        subZeroDimming = max(0, -initial)
+    }
+
+    private func updatePrimaryProfile(_ change: (inout DisplayBrightnessProfile) -> Void) {
+        guard let primaryProfileKey else { return }
+        var profile = primaryBrightnessProfile
+        change(&profile)
+        displayProfiles.set(profile, for: primaryProfileKey)
+    }
+
+    private func persistPrimaryCurve() {
+        updatePrimaryProfile {
+            $0.points = calibrationStore.points
+            $0.curveMode = calibrationStore.curveMode
+        }
+    }
+
+    func configurePrimaryProfile(_ change: (inout DisplayBrightnessProfile) -> Void) {
+        let previous = primaryBrightnessProfile
+        updatePrimaryProfile(change)
+        let profile = primaryBrightnessProfile
+        if profile.mode != previous.mode { syncMode = profile.mode }
+        if profile.minimumBrightness != previous.minimumBrightness {
+            let target = profile.constrainedBrightness(unifiedExternalBrightness)
+            if target != unifiedExternalBrightness { setManualUnifiedBrightness(target) }
+            if syncMode == .synced && !hasManualPreviewAdjustment { syncCurrentBrightnessToExternal(force: true) }
+            if syncMode == .clock { applyClockSchedule(force: true) }
+        }
+    }
+
+    func configureSecondaryDisplay(_ display: ExternalBrightnessGroup.Display,
+                                   change: (inout DisplayBrightnessProfile) -> Void) {
+        externalGroup.configure(display, builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
+                                allowsAutomatic: allowsAutomaticDimming, change: change)
+    }
+
+    func setSecondaryBrightness(_ brightness: Int, for display: ExternalBrightnessGroup.Display) {
+        externalGroup.setBrightness(brightness, for: display, builtIn: effectiveBuiltInBrightness, clock: schedule.evaluate().brightness)
+    }
+
+    func setGroupBrightness(_ brightness: Int) {
+        groupBrightness = brightness.clamped(to: -85...100)
+        let profile = primaryBrightnessProfile
+        if canAdjustExternalBrightness && profile.isInGroup {
+            setManualUnifiedBrightness(profile.groupBrightness(for: groupBrightness))
+        }
+        externalGroup.applyGroup(groupBrightness, builtIn: effectiveBuiltInBrightness, clock: schedule.evaluate().brightness)
+    }
+
+    func pauseAutomaticDimming(minutes: Int) {
+        pauseAutomaticDimming(for: TimeInterval(minutes.clamped(to: 1...1440) * 60))
+    }
+
+    func pauseAutomaticDimming(for seconds: TimeInterval) {
+        automaticHoldTask?.cancel()
+        let deadline = Date().addingTimeInterval(seconds)
+        automaticHoldUntil = deadline
+        cancelBrightnessRamp(at: Double(unifiedExternalBrightness))
+        automaticHoldTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled, let self, self.automaticHoldUntil == deadline else { return }
+            self.resumeAutomaticDimming()
+        }
+    }
+
+    func resumeAutomaticDimming() {
+        automaticHoldTask?.cancel()
+        automaticHoldTask = nil
+        automaticHoldUntil = nil
+        needsAutomaticResume = true
+        flushPendingAutomaticResume()
+    }
+
+    private func flushPendingAutomaticResume() {
+        guard needsAutomaticResume, allowsAutomaticDimming else { return }
+        needsAutomaticResume = false
+        refreshAutomaticBrightness(resumeGroup: true)
+    }
+
+    private func refreshAutomaticBrightness(resumeGroup: Bool) {
+        if syncMode != .manual { resumeAutoSyncFromPreview() }
+        externalGroup.applyAutomatic(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness, resume: resumeGroup)
+    }
+
+    func canCalibrateDisplay(_ id: CGDirectDisplayID) -> Bool {
+        guard topologyItems.contains(where: { $0.isBuiltIn && !$0.isMirrored }), !isDisplaysAsleep else { return false }
+        if primaryTopologyID == id {
+            return canAdjustExternalBrightness && topologyItems.contains { $0.id == id && !$0.isMirrored }
+        }
+        return externalGroup.displays.contains { $0.id == id && $0.channel != .scanning }
+    }
+
+    func beginGuidedCalibration(for id: CGDirectDisplayID) -> Bool {
+        guard guidedCalibrationDisplayID == nil, canCalibrateDisplay(id),
+              let builtIn = brightnessMonitor.readBuiltInBrightness(),
+              let external = currentBrightness(for: id) else { return false }
+        calibrationStart = (builtIn, virtualSubZeroBuiltIn, external, hasManualPreviewAdjustment, manualPreviewBuiltInAnchor)
+        guidedCalibrationDisplayID = id
+        cancelBrightnessRamp(at: Double(unifiedExternalBrightness))
+        return true
+    }
+
+    func prepareCalibrationLevel(_ level: Float) -> Int? {
+        guard let id = guidedCalibrationDisplayID, brightnessMonitor.writeBuiltInBrightness(level) else { return nil }
+        builtInBrightness = level
+        virtualSubZeroBuiltIn = 0
+        let target: Int
+        if id == primaryTopologyID {
+            target = primaryBrightnessProfile.constrainedBrightness(calibrationStore.interpolatedExternalBrightness(for: level))
+        } else if let display = externalGroup.displays.first(where: { $0.id == id }) {
+            target = externalGroup.profile(for: display).syncedBrightness(for: level)
+        } else {
+            return nil
+        }
+        previewCalibrationBrightness(target)
+        return target
+    }
+
+    func previewCalibrationBrightness(_ value: Int) {
+        guard let id = guidedCalibrationDisplayID else { return }
+        if id == primaryTopologyID {
+            previewPrimaryBrightness(primaryBrightnessProfile.constrainedBrightness(value))
+        } else if let display = externalGroup.displays.first(where: { $0.id == id }) {
+            externalGroup.previewBrightness(value, for: display)
+        }
+    }
+
+    @discardableResult
+    func finishGuidedCalibration(measurements: [Int]?) -> Bool {
+        guard let id = guidedCalibrationDisplayID, let original = calibrationStart else { return false }
+        let anchors = measurements.flatMap(GuidedCalibration.anchors(for:))
+        let canSave = anchors != nil && canCalibrateDisplay(id)
+        if canSave, let anchors {
+            if id == primaryTopologyID {
+                calibrationStore.replacePoints(anchors)
+                persistPrimaryCurve()
+            } else if let display = externalGroup.displays.first(where: { $0.id == id }) {
+                configureSecondaryDisplay(display) { $0.points = anchors }
+            }
+        }
+        let activeIDs = DisplayTopologyService.activeDisplayIDs()
+        if id == primaryTopologyID {
+            let canWrite = !isDisplaysAsleep && activeIDs.contains(id)
+            previewPrimaryBrightness(original.external, sendHardware: canWrite)
+            if !canWrite { pendingPrimaryBrightnessRestore = id }
+        } else if let display = externalGroup.displays.first(where: { $0.id == id }) {
+            externalGroup.previewBrightness(original.external, for: display, updateDisplay: !isDisplaysAsleep && activeIDs.contains(id))
+        }
+        if activeIDs.contains(where: { CGDisplayIsBuiltin($0) != 0 }) {
+            _ = brightnessMonitor.writeBuiltInBrightness(original.builtIn)
+        }
+        builtInBrightness = original.builtIn
+        virtualSubZeroBuiltIn = original.virtual
+        hasManualPreviewAdjustment = original.preview
+        manualPreviewBuiltInAnchor = original.anchor
+        calibrationStart = nil
+        guidedCalibrationDisplayID = nil
+        flushPendingAutomaticResume()
+        if canSave && allowsAutomaticDimming {
+            if id == primaryTopologyID {
+                if syncMode != .manual { resumeAutoSyncFromPreview() }
+            } else {
+                externalGroup.applyAutomatic(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness, resume: true)
+            }
+        }
+        return canSave
+    }
+
+    func calibrationMinimum(for id: CGDirectDisplayID) -> Int {
+        if id == primaryTopologyID { return primaryBrightnessProfile.minimumBrightness }
+        guard let display = externalGroup.displays.first(where: { $0.id == id }) else { return -85 }
+        return externalGroup.profile(for: display).minimumBrightness
+    }
+
+    private func currentBrightness(for id: CGDirectDisplayID) -> Int? {
+        if id == primaryTopologyID { return unifiedExternalBrightness }
+        return externalGroup.displays.first { $0.id == id }?.brightness
     }
 }

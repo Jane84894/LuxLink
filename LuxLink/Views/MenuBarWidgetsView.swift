@@ -337,7 +337,7 @@ private struct ExternalBrightnessWidget: View {
         LuxPopoverCard {
             HStack(spacing: 6) {
                 WidgetHeaderLabel(
-                    title: engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"),
+                    title: engine.externalBrightnessDisplayName ?? L10n.text("外接屏幕"),
                     systemImage: isSubZero ? "moon.zzz.fill" : "sun.max.fill",
                     iconTint: isSubZero ? .purple : .accentColor
                 )
@@ -369,11 +369,13 @@ private struct ExternalBrightnessWidget: View {
             )
             .tint(isSubZero ? .purple : .accentColor)
             .controlSize(.small)
-            .disabled(engine.connectedDisplay == nil && engine.unifiedExternalBrightness >= 0)
-            .accessibilityLabel(engine.connectedDisplay?.displayName ?? L10n.text("外接屏幕"))
+            .disabled(!engine.canAdjustExternalBrightness && engine.unifiedExternalBrightness >= 0)
+            .accessibilityLabel(engine.externalBrightnessDisplayName ?? L10n.text("外接屏幕"))
 
             HStack(spacing: 6) {
-                Text(L10n.interpolate("硬件 {0}% · 压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
+                Text(engine.softwareBrightnessDisplay != nil
+                    ? L10n.text("100% 为当前背光亮度")
+                    : L10n.interpolate("硬件 {0}% · 压暗 {1}%", engine.externalBrightness, engine.subZeroDimming))
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -441,7 +443,7 @@ private struct QuickActionsWidget: View {
                     tint: isExternalBlackOut ? Color.accentColor.opacity(0.28) : nil,
                     iconTint: isExternalBlackOut ? .accentColor : .primary,
                     isActive: isExternalBlackOut,
-                    isDisabled: engine.connectedDisplay == nil
+                    isDisabled: !engine.topologyItems.contains(where: { !$0.isBuiltIn })
                 ) {
                     engine.setBlackOutMode(.externalOnly)
                 }

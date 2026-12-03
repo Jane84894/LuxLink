@@ -82,7 +82,7 @@ struct MainSettingsView: View {
             .navigationSubtitle(displaySubtitle(language: activeLanguage))
             .toolbar {
                 ToolbarItem(placement: .automatic) {
-                    LuxDisplayConnectionPill(display: engine.connectedDisplay)
+                    LuxDisplayConnectionPill(display: engine.connectedDisplay, softwareDisplay: engine.softwareBrightnessDisplay)
                         .id(activeLanguage)
                         .frame(maxWidth: 210)
                 }
@@ -149,6 +149,9 @@ struct MainSettingsView: View {
         if let display = engine.connectedDisplay {
             let channel = display.isHDMIConverter ? "HDMI" : "DP/USB-C"
             return "\(display.displayName) · \(channel)"
+        }
+        if let display = engine.softwareBrightnessDisplay {
+            return "\(display.name) · \(L10n.text("软件调光", language: language))"
         }
         return L10n.text("未检测到外接显示器", language: language)
     }

@@ -51,18 +51,30 @@ public enum DDCProtocol {
 
     /// 解析 11 字节 Get VCP Feature Reply，自动拒绝空报文及不支持的 VCP（resultCode != 0）
     public static func parseVCPReply(_ bytes: [UInt8], expectedCode: UInt8) -> VCPValue? {
+        guard case .value(let value) = decodeVCPReply(bytes, expectedCode: expectedCode) else { return nil }
+        return value
+    }
+
+    enum VCPReply: Equatable {
+        case value(VCPValue)
+        case unsupported
+    }
+
+    static func decodeVCPReply(_ bytes: [UInt8], expectedCode: UInt8) -> VCPReply? {
         guard bytes.count >= 11 else { return nil }
         guard bytes[0] == displayWriteAddress else { return nil }
         let lengthByte = bytes[1]
         guard (lengthByte & 0x80) != 0, Int(lengthByte & 0x7F) >= 8 else { return nil }
-        guard bytes[2] == 0x02, bytes[3] == 0x00, bytes[4] == expectedCode else { return nil }
+        guard bytes[2] == 0x02, bytes[4] == expectedCode else { return nil }
 
         let expectedChecksum = bytes.prefix(10).reduce(replyChecksumSeed, ^)
         guard expectedChecksum == bytes[10] else { return nil }
+        if bytes[3] == 0x01 { return .unsupported }
+        guard bytes[3] == 0x00 else { return nil }
 
         let maxValue = (Int(bytes[6]) << 8) | Int(bytes[7])
         let currentValue = (Int(bytes[8]) << 8) | Int(bytes[9])
-        return VCPValue(current: currentValue, maximum: maxValue)
+        return .value(VCPValue(current: currentValue, maximum: maxValue))
     }
 
     /// 从标准 128+ 字节 EDID 块中提取显示器名称（Descriptor Tag 0xFC）
@@ -165,8 +177,9 @@ public struct DDCMultiWriteThrottleState: Sendable {
         return nil
     }
 
-    public mutating func syncKnownValue(_ value: Int, for vcpCode: UInt8) {
+    public mutating func syncKnownValue(_ value: Int, for vcpCode: UInt8, writtenAt: TimeInterval? = nil) {
         lastSubmittedValues[vcpCode] = value
+        if let writtenAt { lastAttemptTime = writtenAt }
     }
 
     public mutating func reset(vcpCode: UInt8) {

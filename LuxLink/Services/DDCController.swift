@@ -2,6 +2,7 @@ import CoreFoundation
 import CoreGraphics
 import Foundation
 import IOKit
+import os
 
 #if canImport(CIOAVService)
 import CIOAVService
@@ -12,12 +13,15 @@ import CIOAVService
 /// 全部 I2C 读写在独立串行队列中执行，共享 90ms 全局总线写入节流保护
 public final class DDCController: @unchecked Sendable {
     private let serialQueue = DispatchQueue(label: "com.local.LuxLink.ddc.serial", qos: .userInitiated)
+    private let generation = OSAllocatedUnfairLock(initialState: UInt64(0))
 
-    private var avService: CFTypeRef?
     private var displayInfo: ExternalDisplayInfo?
+    private var activeRoute: ServiceDiscoveryResult?
+    private var activeGeneration: UInt64?
     private var throttler = DDCMultiWriteThrottleState(minimumInterval: 0.08)
     private var vcpMaxValues: [UInt8: Int] = [:]
     private var pendingTrailingWorkItem: DispatchWorkItem?
+    private var onBrightnessWriteFailure: (@Sendable () -> Void)?
 
     /// 当后台写入检测到句柄失效时回调通知上层触发重连
     public var onTransportError: (@Sendable () -> Void)?
@@ -34,24 +38,27 @@ public final class DDCController: @unchecked Sendable {
 
     /// 扫描 IORegistry 中 DCPAVServiceProxy（Location == External），重建 IOAVService 句柄并探测可用 VCP 功能
     public func reconnectAndInspect(
+        targetDisplayID: CGDirectDisplayID? = nil,
+        brightnessOnly: Bool = false,
         fallbackDisplayName: String? = nil,
+        restoringBrightness: (displayID: CGDirectDisplayID, percent: Int)? = nil,
+        onBrightnessWriteFailure: (@Sendable () -> Void)? = nil,
         completion: @escaping @Sendable (ExternalDisplayInfo?) -> Void
     ) {
+        let requestGeneration = nextGeneration()
         serialQueue.async { [weak self] in
-            guard let self else { return }
-            self.pendingTrailingWorkItem?.cancel()
-            self.pendingTrailingWorkItem = nil
-            self.avService = nil
-            self.displayInfo = nil
-            self.vcpMaxValues.removeAll()
-            self.throttler.resetAll()
-
-            guard let match = self.discoverExternalAVService(fallbackDisplayName: fallbackDisplayName) else {
+            guard let self, self.isCurrent(requestGeneration) else {
                 completion(nil)
                 return
             }
+            self.clearConnection()
+            self.onBrightnessWriteFailure = onBrightnessWriteFailure
 
-            self.avService = match.service
+            guard let match = self.discoverExternalAVService(targetDisplayID: targetDisplayID, fallbackDisplayName: fallbackDisplayName) else {
+                completion(nil)
+                return
+            }
+            let isRouteCurrent = { self.isCurrent(requestGeneration) && match.isCurrent }
 
             // 根据是否经过原生 HDMI 桥接芯片（AppleDCPMCDP29XX）确定探测顺序：
             // M1 Pro 原生 HDMI 仅响应 0xB7，DP/USB-C 响应 0x37
@@ -61,16 +68,45 @@ public final class DDCController: @unchecked Sendable {
 
             var resolvedChip: UInt8 = candidates[0]
             var brightnessReading: VCPValue?
+            var acknowledgingChip: UInt8?
+            var brightnessRejected = false
             for candidate in candidates {
-                if let reading = self.performReadVCP(
+                guard isRouteCurrent() else {
+                    completion(nil)
+                    return
+                }
+                let probe = self.probeVCP(
                     service: match.service,
                     chipAddress: candidate,
-                    vcpCode: DDCProtocol.vcpBrightness
-                ) {
+                    vcpCode: DDCProtocol.vcpBrightness,
+                    isRouteCurrent: isRouteCurrent
+                )
+                if case .value(let reading) = probe.reply {
                     resolvedChip = candidate
                     brightnessReading = reading
                     break
                 }
+                if probe.reply == .unsupported {
+                    brightnessRejected = true
+                } else if probe.requestAccepted, acknowledgingChip == nil {
+                    acknowledgingChip = candidate
+                }
+            }
+            if brightnessReading == nil && brightnessRejected {
+                completion(nil)
+                return
+            }
+            if brightnessReading == nil, let acknowledgingChip {
+                resolvedChip = acknowledgingChip
+            }
+
+            // IOAVService can exist even when there is no reachable DDC address.
+            let brightnessToRestore = restoringBrightness.flatMap { restore in
+                match.displayID == restore.displayID ? restore.percent.clamped(to: 0...100) : nil
+            }
+            guard brightnessReading != nil || acknowledgingChip != nil || brightnessToRestore != nil else {
+                completion(nil)
+                return
             }
 
             let maxBrightness = max(brightnessReading?.maximum ?? 100, 1)
@@ -88,30 +124,33 @@ public final class DDCController: @unchecked Sendable {
             var initialVolume: Int?
             var initialInput: Int?
             var initialColorGain: HardwareColorGain?
+            func readFeature(_ code: UInt8) -> VCPValue? {
+                self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: code, isRouteCurrent: isRouteCurrent)
+            }
 
-            if brightnessReading != nil {
-                if let contrastVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpContrast) {
+            if brightnessReading != nil && !brightnessOnly && isRouteCurrent() {
+                if let contrastVal = readFeature(DDCProtocol.vcpContrast) {
                     let maxC = max(contrastVal.maximum, 1)
                     self.vcpMaxValues[DDCProtocol.vcpContrast] = maxC
                     let pct = Self.normalize(current: contrastVal.current, max: maxC)
                     self.throttler.syncKnownValue(pct, for: DDCProtocol.vcpContrast)
                     initialContrast = pct
                 }
-                if let volVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpVolume) {
+                if let volVal = readFeature(DDCProtocol.vcpVolume) {
                     let maxV = max(volVal.maximum, 1)
                     self.vcpMaxValues[DDCProtocol.vcpVolume] = maxV
                     let pct = Self.normalize(current: volVal.current, max: maxV)
                     self.throttler.syncKnownValue(pct, for: DDCProtocol.vcpVolume)
                     initialVolume = pct
                 }
-                if let inputVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpInputSource) {
+                if let inputVal = readFeature(DDCProtocol.vcpInputSource) {
                     self.vcpMaxValues[DDCProtocol.vcpInputSource] = 0 // 输入源为离散编码，不按百分比缩放
                     self.throttler.syncKnownValue(inputVal.current, for: DDCProtocol.vcpInputSource)
                     initialInput = inputVal.current
                 }
-                if let rVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpRedGain),
-                   let gVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpGreenGain),
-                   let bVal = self.performReadVCP(service: match.service, chipAddress: resolvedChip, vcpCode: DDCProtocol.vcpBlueGain) {
+                if let rVal = readFeature(DDCProtocol.vcpRedGain),
+                   let gVal = readFeature(DDCProtocol.vcpGreenGain),
+                   let bVal = readFeature(DDCProtocol.vcpBlueGain) {
                     self.vcpMaxValues[DDCProtocol.vcpRedGain] = max(rVal.maximum, 1)
                     self.vcpMaxValues[DDCProtocol.vcpGreenGain] = max(gVal.maximum, 1)
                     self.vcpMaxValues[DDCProtocol.vcpBlueGain] = max(bVal.maximum, 1)
@@ -125,6 +164,37 @@ public final class DDCController: @unchecked Sendable {
                 }
             }
 
+            if let brightnessToRestore {
+                let value = UInt16((Double(brightnessToRestore) * Double(maxBrightness) / 100.0).rounded())
+                let writeCandidates = brightnessReading == nil
+                    ? [resolvedChip] + candidates.filter { $0 != resolvedChip }
+                    : [resolvedChip]
+                guard let workingChip = writeCandidates.first(where: { candidate in
+                    self.performWriteVCP(
+                        service: match.service,
+                        chipAddress: candidate,
+                        vcpCode: DDCProtocol.vcpBrightness,
+                        value: value,
+                        repeats: 2,
+                        isRouteCurrent: isRouteCurrent
+                    )
+                }) else {
+                    completion(nil)
+                    return
+                }
+                resolvedChip = workingChip
+                initialBrightness = brightnessToRestore
+                self.throttler.syncKnownValue(
+                    brightnessToRestore,
+                    for: DDCProtocol.vcpBrightness,
+                    writtenAt: ProcessInfo.processInfo.systemUptime
+                )
+            }
+
+            guard isRouteCurrent() else {
+                completion(nil)
+                return
+            }
             let info = ExternalDisplayInfo(
                 displayID: match.displayID,
                 name: match.name,
@@ -142,19 +212,65 @@ public final class DDCController: @unchecked Sendable {
                 initialInputSource: initialInput,
                 initialColorGain: initialColorGain
             )
+            self.activeRoute = match
+            self.activeGeneration = requestGeneration
             self.displayInfo = info
+            DisplayDiagnostics.shared.record(.channel(kind: match.isHDMIConverter ? .hdmi : .displayPort, supportsRead: info.supportsDDCRead))
             completion(info)
         }
     }
 
+    /// Invalidate queued transfers immediately, even while the driver is busy.
+    public func invalidateConnection() {
+        let invalidation = nextGeneration()
+        serialQueue.async { [weak self] in
+            guard let self, self.isCurrent(invalidation) else { return }
+            self.clearConnection()
+        }
+    }
+
+    private func nextGeneration() -> UInt64 {
+        generation.withLock { value in
+            value &+= 1
+            return value
+        }
+    }
+
+    private func isCurrent(_ expected: UInt64) -> Bool {
+        generation.withLock { $0 == expected }
+    }
+
+    private func clearConnection() {
+        pendingTrailingWorkItem?.cancel()
+        pendingTrailingWorkItem = nil
+        activeGeneration = nil
+        activeRoute = nil
+        displayInfo = nil
+        onBrightnessWriteFailure = nil
+        vcpMaxValues.removeAll()
+        vcpRepeats.removeAll()
+        throttler.resetAll()
+    }
+
+    private var isActiveRouteCurrent: Bool {
+        guard let activeGeneration, isCurrent(activeGeneration) else { return false }
+        return activeRoute?.isCurrent == true
+    }
+
     /// 异步读取指定 VCP 码当前值（对于输入源返回原始编码，其余按 0...100 归一化）
     public func readVCP(_ code: UInt8, completion: @escaping @Sendable (Int?) -> Void) {
+        let requestGeneration = generation.withLock { $0 }
         serialQueue.async { [weak self] in
-            guard let self, let service = self.avService, let info = self.displayInfo else {
+            guard let self, self.activeGeneration == requestGeneration, self.isActiveRouteCurrent,
+                  let service = self.activeRoute?.service, let info = self.displayInfo else {
                 completion(nil)
                 return
             }
-            guard let reading = self.performReadVCP(service: service, chipAddress: info.chipAddress, vcpCode: code) else {
+            guard let reading = self.performReadVCP(
+                service: service, chipAddress: info.chipAddress, vcpCode: code,
+                isRouteCurrent: { self.isActiveRouteCurrent }
+            ),
+                  self.isActiveRouteCurrent else {
                 completion(nil)
                 return
             }
@@ -223,9 +339,10 @@ public final class DDCController: @unchecked Sendable {
         repeats: Int,
         completion: (@Sendable (Bool, Int) -> Void)?
     ) {
+        let requestGeneration = generation.withLock { $0 }
         serialQueue.async { [weak self] in
             guard let self else { return }
-            guard self.avService != nil, self.displayInfo != nil else {
+            guard self.activeGeneration == requestGeneration, self.isActiveRouteCurrent else {
                 completion?(false, value)
                 return
             }
@@ -257,7 +374,7 @@ public final class DDCController: @unchecked Sendable {
     ) {
         pendingTrailingWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
-            guard let self else { return }
+            guard let self, self.isActiveRouteCurrent else { return }
             let now = ProcessInfo.processInfo.systemUptime
             guard let next = self.throttler.popNextPending(now: now) else { return }
             let ok = self.executeHardwareWrite(
@@ -281,7 +398,7 @@ public final class DDCController: @unchecked Sendable {
     }
 
     private func executeHardwareWrite(vcpCode: UInt8, uiValue: Int, repeats: Int) -> Bool {
-        guard let service = avService, let info = displayInfo else { return false }
+        guard isActiveRouteCurrent, let service = activeRoute?.service, let info = displayInfo else { return false }
 
         let hwValue: UInt16
         if vcpCode == DDCProtocol.vcpInputSource {
@@ -296,11 +413,17 @@ public final class DDCController: @unchecked Sendable {
             chipAddress: info.chipAddress,
             vcpCode: vcpCode,
             value: hwValue,
-            repeats: repeats
+            repeats: repeats,
+            isRouteCurrent: { self.isActiveRouteCurrent }
         )
-        if !success {
+        if !success, isActiveRouteCurrent {
             throttler.reset(vcpCode: vcpCode)
-            onTransportError?()
+            if vcpCode == DDCProtocol.vcpBrightness, let onBrightnessWriteFailure {
+                clearConnection()
+                onBrightnessWriteFailure()
+            } else {
+                onTransportError?()
+            }
         }
         return success
     }
@@ -316,8 +439,11 @@ public final class DDCController: @unchecked Sendable {
         chipAddress: UInt8,
         vcpCode: UInt8,
         value: UInt16,
-        repeats: Int
+        repeats: Int,
+        isRouteCurrent: () -> Bool
     ) -> Bool {
+        var succeeded = false
+        defer { DisplayDiagnostics.shared.record(.ddcWrite(code: vcpCode, succeeded: succeeded)) }
         var packet = DDCProtocol.makeSetVCPPacket(vcpCode: vcpCode, value: value)
         let writeCount = max(1, repeats)
         for idx in 0..<writeCount {
@@ -326,6 +452,7 @@ public final class DDCController: @unchecked Sendable {
             }
             var attemptOk = false
             for _ in 0..<3 {
+                guard isRouteCurrent() else { return false }
                 let status = packet.withUnsafeMutableBytes { ptr in
                     IOAVServiceWriteI2C(
                         service,
@@ -345,19 +472,34 @@ public final class DDCController: @unchecked Sendable {
                 return false
             }
         }
+        succeeded = true
         return true
     }
 
     private func performReadVCP(
         service: CFTypeRef,
         chipAddress: UInt8,
-        vcpCode: UInt8
+        vcpCode: UInt8,
+        isRouteCurrent: () -> Bool
     ) -> VCPValue? {
+        let probe = probeVCP(service: service, chipAddress: chipAddress, vcpCode: vcpCode, isRouteCurrent: isRouteCurrent)
+        guard case .value(let value) = probe.reply else { return nil }
+        return value
+    }
+
+    private func probeVCP(
+        service: CFTypeRef,
+        chipAddress: UInt8,
+        vcpCode: UInt8,
+        isRouteCurrent: () -> Bool
+    ) -> (reply: DDCProtocol.VCPReply?, requestAccepted: Bool) {
         var packet = DDCProtocol.makeGetVCPPacket(vcpCode: vcpCode)
         var reply = [UInt8](repeating: 0, count: 16)
+        var requestAccepted = false
 
         for _ in 0..<3 {
             usleep(10_000)
+            guard isRouteCurrent() else { break }
             let writeStatus = packet.withUnsafeMutableBytes { ptr in
                 IOAVServiceWriteI2C(
                     service,
@@ -371,8 +513,10 @@ public final class DDCController: @unchecked Sendable {
                 usleep(20_000)
                 continue
             }
+            requestAccepted = true
 
             usleep(50_000)
+            guard isRouteCurrent() else { break }
             let readStatus = reply.withUnsafeMutableBytes { ptr in
                 IOAVServiceReadI2C(
                     service,
@@ -383,22 +527,44 @@ public final class DDCController: @unchecked Sendable {
                 )
             }
             if readStatus == kIOReturnSuccess,
-               let parsed = DDCProtocol.parseVCPReply(reply, expectedCode: vcpCode) {
-                return parsed
+               let parsed = DDCProtocol.decodeVCPReply(reply, expectedCode: vcpCode) {
+                let result: DisplayDiagnostics.ReadResult = parsed == .unsupported ? .unsupported : .success
+                DisplayDiagnostics.shared.record(.ddcRead(code: vcpCode, result: result))
+                return (parsed, true)
             }
             usleep(20_000)
         }
-        return nil
+        DisplayDiagnostics.shared.record(.ddcRead(code: vcpCode, result: .failed))
+        return (nil, requestAccepted)
     }
 
     private struct ServiceDiscoveryResult {
         let service: CFTypeRef
-        let displayID: CGDirectDisplayID?
+        let displayID: CGDirectDisplayID
+        let displayIdentity: DDCDisplayIdentity
         let name: String
+        let isHDMIConverter: Bool
+
+        var isCurrent: Bool {
+            CGDisplayIsActive(displayID) != 0 && DDCDisplayIdentity(displayID: displayID) == displayIdentity
+        }
+    }
+
+    private struct ExternalProxy {
+        let service: CFTypeRef?
+        let identity: DDCDisplayIdentity?
+        let name: String?
         let isHDMIConverter: Bool
     }
 
-    private func discoverExternalAVService(fallbackDisplayName: String?) -> ServiceDiscoveryResult? {
+    private func discoverExternalAVService(
+        targetDisplayID: CGDirectDisplayID?,
+        fallbackDisplayName: String?
+    ) -> ServiceDiscoveryResult? {
+        guard let displayID = targetDisplayID ?? findFirstExternalDisplayID(),
+              CGDisplayIsActive(displayID) != 0,
+              let displays = onlineExternalDisplayIdentities(), let displayIdentity = displays[displayID] else { return nil }
+
         guard let matching = IOServiceMatching("DCPAVServiceProxy") else { return nil }
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else {
@@ -406,7 +572,7 @@ public final class DDCController: @unchecked Sendable {
         }
         defer { IOObjectRelease(iterator) }
 
-        let externalDisplayID = findFirstExternalDisplayID()
+        var proxies: [ExternalProxy] = []
         var entry = IOIteratorNext(iterator)
         while entry != 0 {
             defer {
@@ -422,31 +588,50 @@ public final class DDCController: @unchecked Sendable {
             )?.takeRetainedValue() as? String
 
             guard location == "External" else { continue }
-            guard let service = IOAVServiceCreateWithService(kCFAllocatorDefault, entry)?.takeRetainedValue() else {
-                continue
-            }
+            let service = IOAVServiceCreateWithService(kCFAllocatorDefault, entry)?.takeRetainedValue()
 
-            let isHDMIConverter = hasMCDPConverterAncestor(entry: entry)
-            var edidName: String?
+            var edid: Data?
             var edidRef: Unmanaged<CFData>?
-            if IOAVServiceCopyEDID(service, &edidRef) == kIOReturnSuccess,
+            if let service, IOAVServiceCopyEDID(service, &edidRef) == kIOReturnSuccess,
                let data = edidRef?.takeRetainedValue() as Data? {
-                edidName = DDCProtocol.parseProductName(fromEDID: data)
+                edid = data
             }
 
-            let resolvedName = edidName
-                ?? findExternalProductNameInIORegistry()
-                ?? fallbackDisplayName
-                ?? ExternalDisplayInfo.unnamedDisplay
-
-            return ServiceDiscoveryResult(
+            proxies.append(ExternalProxy(
                 service: service,
-                displayID: externalDisplayID,
-                name: resolvedName,
-                isHDMIConverter: isHDMIConverter
-            )
+                identity: edid.flatMap(DDCDisplayIdentity.init(edid:)),
+                name: edid.flatMap(DDCProtocol.parseProductName(fromEDID:)),
+                isHDMIConverter: hasMCDPConverterAncestor(entry: entry)
+            ))
         }
-        return nil
+
+        guard let currentDisplays = onlineExternalDisplayIdentities(), currentDisplays == displays,
+              let index = DDCDisplayMatching.proxyIndex(for: displayID, displays: displays, proxies: proxies.map(\.identity)) else {
+            return nil
+        }
+        let proxy = proxies[index]
+        guard let service = proxy.service else { return nil }
+        let registryName = displays.count == 1 ? findExternalProductNameInIORegistry() : nil
+        return ServiceDiscoveryResult(
+            service: service,
+            displayID: displayID,
+            displayIdentity: displayIdentity,
+            name: proxy.name ?? fallbackDisplayName ?? registryName ?? ExternalDisplayInfo.unnamedDisplay,
+            isHDMIConverter: proxy.isHDMIConverter
+        )
+    }
+
+    private func onlineExternalDisplayIdentities() -> [CGDirectDisplayID: DDCDisplayIdentity]? {
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 else { return nil }
+
+        // One spare slot detects a display added between the count and fetch calls.
+        let capacity = count + 1
+        var displays = [CGDirectDisplayID](repeating: 0, count: Int(capacity))
+        guard CGGetOnlineDisplayList(capacity, &displays, &count) == .success, count < capacity else { return nil }
+
+        let externalDisplays = displays.prefix(Int(count)).filter { CGDisplayIsBuiltin($0) == 0 }
+        return Dictionary(uniqueKeysWithValues: externalDisplays.map { ($0, DDCDisplayIdentity(displayID: $0)) })
     }
 
     private func hasMCDPConverterAncestor(entry: io_registry_entry_t) -> Bool {
@@ -515,5 +700,11 @@ public final class DDCController: @unchecked Sendable {
             }
         }
         return nil
+    }
+}
+
+private extension DDCDisplayIdentity {
+    init(displayID: CGDirectDisplayID) {
+        self.init(vendor: CGDisplayVendorNumber(displayID), product: CGDisplayModelNumber(displayID), serial: CGDisplaySerialNumber(displayID))
     }
 }

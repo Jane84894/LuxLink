@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 /// LuxLink 菜单栏应用定义（由 main.swift 在非 CLI 模式下启动）
@@ -8,6 +9,7 @@ struct LuxLinkApp: App {
 
     init() {
         let engine = SyncEngine()
+        AppDependencyManager.shared.add(dependency: engine)
         engine.start()
         let controller = MainSettingsWindowController(engine: engine)
         _syncEngine = State(initialValue: engine)
@@ -42,7 +44,7 @@ struct LuxLinkApp: App {
         if syncEngine.isFacelightActive {
             return "flashlight.on.fill"
         }
-        if syncEngine.connectedDisplay == nil {
+        if !syncEngine.canAdjustExternalBrightness {
             return "display.trianglebadge.exclamationmark"
         }
         switch syncEngine.syncMode {

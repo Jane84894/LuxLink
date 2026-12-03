@@ -30,6 +30,7 @@ jobs:
           app=build/LuxLink.app
           test "$(lipo -archs "$app/Contents/MacOS/LuxLink")" = arm64
           codesign --verify --deep --strict "$app"
+          test -n "$(find "$app" -type f -path '*/Metadata.appintents/*' -size +0c -print -quit)"
           for language in zh-Hans en ja ko es; do
             plutil -lint "$app/Contents/Resources/$language.lproj/Localizable.strings"
             "$app/Contents/MacOS/LuxLink" --help -LuxLink.appLanguage "$language" |
