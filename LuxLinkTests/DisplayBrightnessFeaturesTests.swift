@@ -79,7 +79,9 @@ struct DisplayBrightnessFeaturesTests {
         let data = try JSONEncoder().encode(engine.createConfigSnapshot())
         var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         json.removeValue(forKey: "displayProfiles")
+        json.removeValue(forKey: "forceSoftwareDimming")
         let older = try JSONDecoder().decode(LuxLinkConfigSnapshot.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(older.displayProfiles == nil)
+        #expect(!older.forceSoftwareDimming)
     }
 }

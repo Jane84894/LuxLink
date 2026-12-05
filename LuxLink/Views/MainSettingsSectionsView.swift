@@ -154,6 +154,12 @@ struct SyncParametersSettingsSection: View {
                 Divider()
                     .opacity(0.6)
 
+                LuxSwitchRow(
+                    L10n.text("强制使用软件调光"),
+                    subtitle: L10n.text("对所有外接屏使用软件调光。关闭后优先使用 DDC/CI。"),
+                    isOn: $engine.forceSoftwareDimming
+                )
+
                 LuxSliderRow(
                     title: L10n.text(engine.softwareBrightnessDisplay != nil
                         ? "外接屏软件亮度"
@@ -295,14 +301,16 @@ struct SyncParametersSettingsSection: View {
                             .symbolRenderingMode(.hierarchical)
                             .foregroundStyle(.orange)
 
-                        Text(L10n.text("在 macOS 26 及以上版本，替代亮度键触发的系统提示需要辅助功能权限。授权后返回 LuxLink。"))
+                        Text(L10n.text(engine.hasNativeBrightnessKeyAccess
+                            ? "辅助功能已授权。亮度键拦截暂时无法启用。"
+                            : "在 macOS 26 及以上版本，替代亮度键触发的系统提示需要辅助功能权限。授权后返回 LuxLink。"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
 
                         Spacer(minLength: 8)
 
-                        Button(L10n.text("授予辅助功能权限")) {
+                        Button(L10n.text(engine.hasNativeBrightnessKeyAccess ? "重试" : "授予辅助功能权限")) {
                             engine.requestNativeBrightnessKeyAccess()
                         }
                         .buttonStyle(.glass)

@@ -7,6 +7,7 @@ BUNDLE_ID="com.local.LuxLink"
 BUILD_DIR="$ROOT_DIR/build"
 APP_BUNDLE="$BUILD_DIR/$APP_NAME.app"
 INSTALL_PATH="/Applications/$APP_NAME.app"
+SIGN_IDENTITY="${LUXLINK_SIGN_IDENTITY:--}"
 
 echo "==> [1/5] Generating Xcode project via xcodegen..."
 if command -v xcodegen >/dev/null 2>&1; then
@@ -68,7 +69,7 @@ fi
 echo "==> [4/5] Checking Info.plist and signing..."
 plutil -lint "$APP_BUNDLE/Contents/Info.plist"
 
-codesign --force --deep --sign - \
+codesign --force --deep --sign "$SIGN_IDENTITY" \
     --entitlements "$ROOT_DIR/LuxLink/App/LuxLink.entitlements" \
     "$APP_BUNDLE"
 codesign --verify --deep --strict "$APP_BUNDLE"

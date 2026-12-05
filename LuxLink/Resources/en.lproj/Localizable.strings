@@ -319,3 +319,8 @@
 "亮度必须在 -85% 到 100% 之间" = "Brightness must be between -85% and 100%.";
 "未检测到可调光的外接显示器" = "No external display with brightness control was found.";
 "此场景预设已不存在" = "This display preset no longer exists.";
+
+"强制使用软件调光" = "Force Software Dimming";
+"对所有外接屏使用软件调光。关闭后优先使用 DDC/CI。" = "Use software dimming on all external displays. Turn this off to prefer DDC/CI.";
+"辅助功能已授权。亮度键拦截暂时无法启用。" = "Accessibility access is granted. Brightness key interception is temporarily unavailable.";
+"重试" = "Retry";

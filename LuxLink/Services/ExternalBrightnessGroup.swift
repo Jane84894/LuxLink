@@ -53,7 +53,7 @@ final class ExternalBrightnessGroup {
     }
 
     func refresh(items: [DisplayTopologyItem], primaryID: CGDirectDisplayID?, interval: TimeInterval,
-                 builtIn: Float?, clock: Int, allowsAutomatic: Bool) {
+                 builtIn: Float?, clock: Int, allowsAutomatic: Bool, forceSoftwareDimming: Bool) {
         let candidates = items.filter { !$0.isBuiltIn && !$0.isMirrored && $0.id != primaryID }
         let previous = displays
         displays = candidates.map { item in
@@ -64,7 +64,13 @@ final class ExternalBrightnessGroup {
             invalidate(display)
         }
         for display in displays {
-            scan(display, interval: interval)
+            if forceSoftwareDimming {
+                invalidateProbe(display)
+                display.channel = .software
+                updateOverlay(display)
+            } else {
+                scan(display, interval: interval)
+            }
         }
         if allowsAutomatic {
             applyAutomatic(builtIn: builtIn, clock: clock)
@@ -174,10 +180,14 @@ final class ExternalBrightnessGroup {
     private func contains(_ display: Display) -> Bool { displays.contains { $0 === display } }
 
     private func invalidate(_ display: Display) {
+        invalidateProbe(display)
+        display.visual.clearSoftwareBrightness()
+    }
+
+    private func invalidateProbe(_ display: Display) {
         display.revision += 1
         display.probeTimeout?.cancel()
         display.controller.invalidateConnection()
-        display.visual.clearSoftwareBrightness()
     }
 
     private func scan(_ display: Display, interval: TimeInterval) {
@@ -231,7 +241,7 @@ final class ExternalBrightnessGroup {
                     self.takeOverHardware(display, revision: revision)
                     return
                 }
-                        display.channel = .hardware
+                display.channel = .hardware
                 self.updateOverlay(display)
             }
         }

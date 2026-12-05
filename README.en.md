@@ -73,7 +73,9 @@ Negative values on the external brightness slider use software dimming. Use `⌥
 
 When LuxLink shows **Software Dimming**, the slider, brightness sync, and clock schedule continue to dim the external image. In this mode, 100% corresponds to the monitor’s current backlight setting. The fallback works independently on external displays in extended desktop mode.
 
-On macOS 26 and later, enable both switches under **Main Settings → Sync and Advanced → Brightness Overlay on Both Displays** to replace the macOS overlay when using the built-in display brightness keys. Click **Grant Accessibility Access**, allow LuxLink in System Settings, then return to LuxLink.
+Turn on **Force Software Dimming** under **Main Settings → Sync and Advanced** to start using software dimming for external displays immediately. Turn it off to prefer DDC/CI with automatic fallback to software dimming.
+
+On macOS 26 and later, enable both switches under **Main Settings → Sync and Advanced → Brightness Overlay on Both Displays** to replace the macOS overlay when using the built-in display brightness keys. Click **Grant Accessibility Access**, allow LuxLink in System Settings, then return to LuxLink. Launch the same installed copy at `/Applications/LuxLink.app`. macOS may ask you to grant access again after updating an ad hoc-signed build. Maintainers with a signing certificate can set `LUXLINK_SIGN_IDENTITY` to use a consistent signing identity.
 
 ### Multiple displays, diagnostics, and Shortcuts
 

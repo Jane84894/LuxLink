@@ -80,6 +80,10 @@ final class MainSettingsWindowController: NSObject, NSWindowDelegate {
         NSSize(width: max(frameSize.width, 780), height: max(frameSize.height, 560))
     }
 
+    func windowDidBecomeKey(_ notification: Notification) {
+        engine.refreshNativeBrightnessKeyInterception()
+    }
+
     func windowWillClose(_ notification: Notification) {
         // 关闭主设置后切回纯后台菜单栏模式（隐藏 Dock 图标）
         DispatchQueue.main.async {

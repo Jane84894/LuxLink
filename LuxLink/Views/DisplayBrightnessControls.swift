@@ -87,7 +87,7 @@ struct DisplayBrightnessProfilesSection: View {
                     Divider()
                 }
                 DisplayBrightnessProfileRow(
-                    name: item.name, channel: engine.connectedDisplay != nil ? .hardware : engine.softwareBrightnessDisplay != nil ? .software : .scanning,
+                    name: item.name, channel: engine.softwareBrightnessDisplay != nil ? .software : engine.connectedDisplay != nil ? .hardware : .scanning,
                     profile: engine.primaryBrightnessProfile, brightness: engine.unifiedExternalBrightness,
                     canCalibrate: engine.canCalibrateDisplay(id), changeBrightness: engine.setManualUnifiedBrightness,
                     configure: engine.configurePrimaryProfile,

@@ -129,7 +129,8 @@ enum LuxLinkCLI {
         }
 
         // 无 GUI 运行时，直接通过 DDCController 执行硬件级指令
-        guard ["brightness", "contrast", "volume", "input"].contains(action) else {
+        let requiresSoftwareDimming = action == "brightness" && UserDefaults.standard.bool(forKey: SyncEngine.forceSoftwareDimmingKey)
+        guard ["brightness", "contrast", "volume", "input"].contains(action), !requiresSoftwareDimming else {
             fputs(L10n.interpolate("提示：'{0}' 需要 LuxLink 菜单栏主程序在运行（请先执行 open /Applications/LuxLink.app）。\n", action), stderr)
             return 1
         }

@@ -613,6 +613,30 @@ struct SubZeroCalibrationTests {
         #expect(restarted.externalBrightness == 0)
     }
 
+    @Test("A saved software dimming preference takes priority over a healthy DDC connection")
+    @MainActor
+    func forceSoftwareDimmingWithHealthyDDC() {
+        let (defaults, suite) = makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "LuxLink.forceSoftwareDimming.v1")
+        let engine = SyncEngine(calibrationStore: CalibrationStore(userDefaults: defaults),
+                                presetStore: PresetStore(userDefaults: defaults), userDefaults: defaults)
+        engine.syncMode = .manual
+        engine.transitionSpeed = .off
+        engine.isDualScreenOSDEnabled = false
+        let display = DisplayTopologyItem(id: 603, name: "Extended", isBuiltIn: false, isMain: false,
+                                          isMirrored: false, currentModeID: nil, availableModes: [])
+        let ddc = ExternalDisplayInfo(displayID: display.id, name: display.name, isHDMIConverter: false,
+                                       chipAddress: 0x37, supportsDDCRead: true, supportsVolume: true, initialBrightness: 20)
+
+        engine.updateExternalConnection(ddc, topology: [display])
+        #expect(engine.softwareBrightnessDisplay == display)
+        #expect(engine.connectedDisplay?.supportsVolume == true)
+        engine.setManualUnifiedBrightness(63)
+        engine.updateExternalConnection(ddc, topology: [display])
+        #expect(engine.unifiedExternalBrightness == 63)
+    }
+
     @Test("Dual-screen OSD state formats hardware and sub-zero progress cleanly")
     @MainActor
     func dualScreenOSDStateAndToggle() {
@@ -679,6 +703,7 @@ struct SubZeroCalibrationTests {
         engineA.ddcWriteIntervalMs = 110
         engineA.osdHideDelaySeconds = 2.4
         engineA.suppressSystemOSDWhenActive = false
+        engineA.forceSoftwareDimming = true
         engineA.subZeroStepPercent = 8
         engineA.setMenuBarComponent(.nightMode, visible: true)
         engineA.setMenuBarComponent(.quickActions, visible: false)
@@ -702,6 +727,8 @@ struct SubZeroCalibrationTests {
         #expect(engineB.ddcWriteIntervalMs == 110)
         #expect(abs(engineB.osdHideDelaySeconds - 2.4) < 0.01)
         #expect(engineB.suppressSystemOSDWhenActive == false)
+        #expect(engineB.forceSoftwareDimming)
+        #expect(SyncEngine(userDefaults: defaultsB).forceSoftwareDimming)
         #expect(engineB.subZeroStepPercent == 8)
         #expect(engineB.menuBarConfiguration.isVisible(.nightMode) == true)
         #expect(engineB.menuBarConfiguration.isVisible(.quickActions) == false)

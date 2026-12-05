@@ -319,3 +319,8 @@
 "亮度必须在 -85% 到 100% 之间" = "El brillo debe estar entre -85 % y 100 %.";
 "未检测到可调光的外接显示器" = "No se encontró ninguna pantalla externa con control de brillo.";
 "此场景预设已不存在" = "Este preajuste de pantalla ya no existe.";
+
+"强制使用软件调光" = "Forzar la atenuación por software";
+"对所有外接屏使用软件调光。关闭后优先使用 DDC/CI。" = "Usa la atenuación por software en todas las pantallas externas. Desactiva esta opción para dar prioridad a DDC/CI.";
+"辅助功能已授权。亮度键拦截暂时无法启用。" = "El acceso de accesibilidad está concedido. La interceptación de las teclas de brillo no está disponible temporalmente.";
+"重试" = "Reintentar";

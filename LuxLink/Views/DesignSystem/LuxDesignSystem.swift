@@ -414,6 +414,7 @@ struct LuxDisplayConnectionPill: View {
 
     private var displayName: String? { display?.displayName ?? softwareDisplay?.name }
     private var channelLabel: String {
+        if softwareDisplay != nil { return L10n.text("软件调光") }
         if let display { return display.isHDMIConverter ? "HDMI" : "DP/USB-C" }
         return L10n.text("软件调光")
     }

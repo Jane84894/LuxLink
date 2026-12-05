@@ -146,12 +146,12 @@ struct MainSettingsView: View {
     }
 
     private func displaySubtitle(language: AppLanguage) -> String {
+        if let display = engine.softwareBrightnessDisplay {
+            return "\(display.name) · \(L10n.text("软件调光", language: language))"
+        }
         if let display = engine.connectedDisplay {
             let channel = display.isHDMIConverter ? "HDMI" : "DP/USB-C"
             return "\(display.displayName) · \(channel)"
-        }
-        if let display = engine.softwareBrightnessDisplay {
-            return "\(display.name) · \(L10n.text("软件调光", language: language))"
         }
         return L10n.text("未检测到外接显示器", language: language)
     }

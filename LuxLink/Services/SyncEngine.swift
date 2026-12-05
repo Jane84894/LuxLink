@@ -20,6 +20,7 @@ public final class SyncEngine {
     private static let syncModeKey = "LuxLink.syncMode.v1"
     private static let scheduleKey = "LuxLink.schedule.v1"
     private static let linkContrastKey = "LuxLink.linkContrast.v1"
+    nonisolated static let forceSoftwareDimmingKey = "LuxLink.forceSoftwareDimming.v1"
     private static let subZeroDimmingKey = "LuxLink.subZeroDimming.v1"
     private static let nightModeEnabledKey = "LuxLink.nightModeEnabled.v1"
     private static let nightModeWarmthKey = "LuxLink.nightModeWarmth.v1"
@@ -154,10 +155,20 @@ public final class SyncEngine {
     public private(set) var softwareBrightnessDisplay: DisplayTopologyItem?
     public private(set) var topologyItems: [DisplayTopologyItem] = []
 
-    public var canAdjustExternalBrightness: Bool { connectedDisplay != nil || softwareBrightnessDisplay != nil }
+    public var canAdjustExternalBrightness: Bool {
+        softwareBrightnessDisplay != nil || (!forceSoftwareDimming && connectedDisplay != nil)
+    }
     public var externalBrightnessDisplayName: String? { connectedDisplay?.displayName ?? softwareBrightnessDisplay?.name }
 
     // MARK: - 软件调光、夜间护眼、系统状态与特殊模式
+
+    var forceSoftwareDimming: Bool {
+        didSet {
+            guard forceSoftwareDimming != oldValue else { return }
+            userDefaults.set(forceSoftwareDimming, forKey: Self.forceSoftwareDimmingKey)
+            if isStarted { refreshConnectionNow() }
+        }
+    }
 
     public var subZeroDimming: Int {
         didSet {
@@ -232,11 +243,14 @@ public final class SyncEngine {
         }
     }
 
+    private(set) var hasNativeBrightnessKeyAccess = false
     private(set) var isNativeBrightnessKeyInterceptionActive = false
 
     func requestNativeBrightnessKeyAccess() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        AXIsProcessTrustedWithOptions(options as CFDictionary)
+        if !AXIsProcessTrusted() {
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+            AXIsProcessTrustedWithOptions(options as CFDictionary)
+        }
         refreshNativeBrightnessKeyInterception()
     }
 
@@ -393,6 +407,7 @@ public final class SyncEngine {
         }
 
         self.linkContrastToBrightness = defaults.bool(forKey: Self.linkContrastKey)
+        self.forceSoftwareDimming = defaults.bool(forKey: Self.forceSoftwareDimmingKey)
         if let rawEasing = defaults.string(forKey: Self.transitionEasingKey),
            let easing = TransitionEasing(rawValue: rawEasing) {
             self.transitionEasing = easing
@@ -500,7 +515,7 @@ public final class SyncEngine {
         externalGroup.refresh(items: topologyItems, primaryID: primary?.id,
                               interval: Double(ddcWriteIntervalMs) / 1000,
                               builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
-                              allowsAutomatic: allowsAutomaticDimming)
+                              allowsAutomatic: allowsAutomaticDimming, forceSoftwareDimming: forceSoftwareDimming)
         if let deadline = automaticHoldUntil, deadline <= Date() { resumeAutomaticDimming() }
         flushPendingAutomaticResume()
         updateClockTimer()
@@ -511,11 +526,14 @@ public final class SyncEngine {
             return
         }
 
-        let brightnessAtScanStart = unifiedExternalBrightness
-        let recovery = softwareBrightnessDisplay.flatMap { software -> (displayID: CGDirectDisplayID, percent: Int)? in
-            guard primary.id == software.id else { return nil }
-            return (software.id, max(0, brightnessAtScanStart))
+        if forceSoftwareDimming {
+            // Cancel queued brightness writes before applying the overlay. The probe below can still discover other VCP controls.
+            ddcController.invalidateConnection()
+            updateExternalConnection(connectedDisplay, topology: topologyItems, preserveCurrentBrightness: true)
         }
+        let brightnessAtScanStart = unifiedExternalBrightness
+        let recovery: (displayID: CGDirectDisplayID, percent: Int)? = !forceSoftwareDimming && softwareBrightnessDisplay?.id == primary.id
+            ? (primary.id, max(0, brightnessAtScanStart)) : nil
         if softwareBrightnessDisplay != nil { applySoftwareBrightness() }
         connectionProbeTimeout = Task { @MainActor [weak self] in
             // IOAVService can stall in the driver without returning an error.
@@ -539,7 +557,7 @@ public final class SyncEngine {
                 guard let self, self.connectionRevision == revision, !self.isDisplaysAsleep else { return }
                 self.connectionProbeTimeout?.cancel()
                 self.isInspectingConnection = false
-                if info != nil, recovery == nil, self.softwareBrightnessDisplay != nil {
+                if !self.forceSoftwareDimming, info != nil, recovery == nil, self.softwareBrightnessDisplay != nil {
                     // A late result must confirm the current brightness before removing the software filter.
                     self.refreshConnectionNow()
                     return
@@ -550,7 +568,8 @@ public final class SyncEngine {
                     preserveCurrentBrightness: self.shouldPreservePrimaryBrightness(since: brightnessAtScanStart)
                 )
                 if info != nil { self.pendingPrimaryBrightnessRestore = nil }
-                DisplayDiagnostics.shared.record(.probe(result: info != nil ? .hardware : self.softwareBrightnessDisplay != nil ? .software : .unavailable))
+                let result: DisplayDiagnostics.ProbeResult = self.softwareBrightnessDisplay != nil ? .software : info != nil ? .hardware : .unavailable
+                DisplayDiagnostics.shared.record(.probe(result: result))
             }
         }
     }
@@ -569,7 +588,7 @@ public final class SyncEngine {
         preserveCurrentBrightness: Bool = false
     ) {
         let wasControllable = canAdjustExternalBrightness
-        let preserveBrightness = softwareBrightnessDisplay != nil || isDraggingExternalSlider || preserveCurrentBrightness
+        let preserveBrightness = forceSoftwareDimming || softwareBrightnessDisplay != nil || isDraggingExternalSlider || preserveCurrentBrightness
             || (!wasControllable && hasManualPreviewAdjustment)
         let softwareWasActive = softwareBrightnessDisplay != nil
         let softwareCandidates = topology.filter { !$0.isBuiltIn && !$0.isMirrored }
@@ -581,15 +600,21 @@ public final class SyncEngine {
         }
         topologyItems = topology
         connectedDisplay = info
-        softwareBrightnessDisplay = info == nil ? softwareTarget : nil
-        if softwareWasActive != (softwareBrightnessDisplay != nil) {
+        softwareBrightnessDisplay = forceSoftwareDimming || info == nil ? softwareTarget : nil
+        if !forceSoftwareDimming, softwareWasActive != (softwareBrightnessDisplay != nil) {
             DisplayDiagnostics.shared.record(.softwareFallback(active: softwareBrightnessDisplay != nil))
         }
 
         if let info {
-            statusNote = info.supportsDDCRead
-                ? nil
-                : L10n.interpolate("已连接 {0}，当前以单向 DDC 写入模式运行", info.displayName)
+            if forceSoftwareDimming && softwareTarget == nil {
+                statusNote = L10n.text("镜像模式下无法单独为外接屏软件调光")
+            } else if softwareBrightnessDisplay != nil {
+                statusNote = L10n.text("软件调光已启用，100% 为当前背光亮度")
+            } else {
+                statusNote = info.supportsDDCRead
+                    ? nil
+                    : L10n.interpolate("已连接 {0}，当前以单向 DDC 写入模式运行", info.displayName)
+            }
             if !preserveBrightness, let brightness = info.initialBrightness {
                 unifiedExternalBrightness = primaryBrightnessProfile.constrainedBrightness(brightness == 0 && subZeroDimming > 0 ? -subZeroDimming : brightness)
                 externalBrightness = max(0, unifiedExternalBrightness)
@@ -621,7 +646,7 @@ public final class SyncEngine {
             syncCurrentBrightnessToExternal(force: true)
         } else if allowsAutomaticDimming && syncMode == .clock && !isDraggingExternalSlider {
             applyClockSchedule(force: true)
-        } else if let info,
+        } else if !forceSoftwareDimming, let info,
                   (preserveBrightness && restoredBrightness != max(0, unifiedExternalBrightness))
                     || (info.initialBrightness.map { $0 < primaryBrightnessProfile.minimumBrightness } ?? false) {
             applyUnifiedValues(unifiedExternalBrightness, sendHardware: true, isTransitionStep: false, forceHardwareWrite: true)
@@ -931,7 +956,8 @@ public final class SyncEngine {
             calibrationPoints: calibrationStore.points,
             presets: presetStore.presets,
             menuBarConfiguration: menuBarConfiguration,
-            displayProfiles: displayProfiles.profiles
+            displayProfiles: displayProfiles.profiles,
+            forceSoftwareDimming: forceSoftwareDimming
         )
     }
 
@@ -983,6 +1009,7 @@ public final class SyncEngine {
         syncMode = importedPrimary?.mode ?? snapshot.syncMode
         updatePrimaryProfile { $0.mode = syncMode }
         isLoadingProfile = false
+        forceSoftwareDimming = snapshot.forceSoftwareDimming
         updateClockTimer()
         if syncMode == .manual, let brightness = importedPrimary?.lastBrightness {
             cancelBrightnessRamp(at: Double(brightness))
@@ -1034,6 +1061,7 @@ public final class SyncEngine {
         subZeroDimming = 0
 
         syncMode = .synced
+        forceSoftwareDimming = false
         externalGroup.restoreProfiles(builtIn: automaticBrightnessSource, clock: schedule.evaluate().brightness,
                                       allowsAutomatic: allowsAutomaticDimming)
         saveAllConfiguration()
@@ -1259,10 +1287,10 @@ public final class SyncEngine {
 
     // MARK: - 私有同步逻辑与定时/系统监听
 
-    private func refreshNativeBrightnessKeyInterception() {
+    func refreshNativeBrightnessKeyInterception() {
         guard #available(macOS 26, *), let hotkeyMonitor else { return }
-        let enabled = isDualScreenOSDEnabled && suppressSystemOSDWhenActive && AXIsProcessTrusted()
-        isNativeBrightnessKeyInterceptionActive = hotkeyMonitor.setNativeBrightnessKeyInterception(enabled)
+        hasNativeBrightnessKeyAccess = isDualScreenOSDEnabled && suppressSystemOSDWhenActive && AXIsProcessTrusted()
+        isNativeBrightnessKeyInterceptionActive = hotkeyMonitor.setNativeBrightnessKeyInterception(hasNativeBrightnessKeyAccess)
     }
 
     private func handleNativeBrightnessKey(_ key: BrightnessMediaKey, fine: Bool) -> Bool {
@@ -1452,7 +1480,8 @@ public final class SyncEngine {
             }
         }
 
-        if sendHardware && !isInspectingConnection && connectedDisplay != nil && (hwChanged || forceHardwareWrite || !isTransitionStep) {
+        if sendHardware && !forceSoftwareDimming && !isInspectingConnection && connectedDisplay != nil
+            && (hwChanged || forceHardwareWrite || !isTransitionStep) {
             if forceHardwareWrite {
                 ddcController.resetWriteCache(for: DDCProtocol.vcpBrightness)
             }

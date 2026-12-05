@@ -25,6 +25,7 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
     public var isNightModeEnabled: Bool
     public var nightModeWarmth: Int
     public var applyGammaToAllDisplays: Bool
+    public var forceSoftwareDimming: Bool
 
     // 校准曲线与场景预设
     public var calibrationCurveMode: CalibrationCurveMode
@@ -57,7 +58,8 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         calibrationPoints: [CalibrationPoint],
         presets: [DisplayPreset],
         menuBarConfiguration: MenuBarConfiguration,
-        displayProfiles: [String: DisplayBrightnessProfile]? = nil
+        displayProfiles: [String: DisplayBrightnessProfile]? = nil,
+        forceSoftwareDimming: Bool = false
     ) {
         self.version = version
         self.exportedAt = exportedAt
@@ -76,6 +78,7 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         self.isNightModeEnabled = isNightModeEnabled
         self.nightModeWarmth = nightModeWarmth
         self.applyGammaToAllDisplays = applyGammaToAllDisplays
+        self.forceSoftwareDimming = forceSoftwareDimming
         self.calibrationCurveMode = calibrationCurveMode
         self.calibrationPoints = calibrationPoints
         self.presets = presets
@@ -102,6 +105,7 @@ public struct LuxLinkConfigSnapshot: Codable, Equatable, Sendable {
         self.isNightModeEnabled = try container.decode(Bool.self, forKey: .isNightModeEnabled)
         self.nightModeWarmth = try container.decode(Int.self, forKey: .nightModeWarmth)
         self.applyGammaToAllDisplays = try container.decode(Bool.self, forKey: .applyGammaToAllDisplays)
+        self.forceSoftwareDimming = try container.decodeIfPresent(Bool.self, forKey: .forceSoftwareDimming) ?? false
         self.calibrationCurveMode = try container.decode(CalibrationCurveMode.self, forKey: .calibrationCurveMode)
         self.calibrationPoints = try container.decode([CalibrationPoint].self, forKey: .calibrationPoints)
         self.presets = try container.decode([DisplayPreset].self, forKey: .presets)
