@@ -219,8 +219,49 @@ struct MainSettingsView: View {
             }
         case .displaysAndClock:
             DisplayManagementTabView(engine: engine, usesScrollContainer: false)
+            wledSettings
         case .configAndSystem:
             ConfigAndSystemSettingsSection(engine: engine, language: $language)
         }
     }
+
+    private var wledSettings: some View {
+        @Bindable var control = engine.wledDisplayPower
+        return LuxSectionCard(title: L10n.text("WLED 屏幕电源联动"), systemImage: "lightbulb.led") {
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Text(L10n.text("WLED 局域网 IP"))
+                    TextField("192.168.1.100", text: $control.address)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 155)
+                        .accessibilityLabel(L10n.text("WLED 局域网 IP"))
+                    Button(L10n.text("测试连接")) { control.checkConnection() }
+                        .disabled(!control.addressIsValid || control.status == .sending)
+                }
+                Toggle(L10n.text("亮屏开灯，息屏关灯"), isOn: Binding(
+                    get: { control.enabled },
+                    set: { engine.setWLEDDisplayPowerEnabled($0) }
+                ))
+                .disabled(!control.addressIsValid)
+                Text(L10n.text("仅控制整个 WLED 的电源，不改亮度和色温。Mac 和 WLED 需在同一局域网。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let status = wledStatus(control.status) {
+                    Text(status).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func wledStatus(_ status: WLEDDisplayPower.Status) -> String? {
+        switch status {
+        case .idle: return nil
+        case .sending: return L10n.text("正在连接 WLED…")
+        case .reachable: return L10n.text("WLED 连接正常")
+        case .applied(true): return L10n.text("WLED 已开启")
+        case .applied(false): return L10n.text("WLED 已关闭")
+        case .failed: return L10n.text("未收到 WLED 确认，请检查地址、局域网和本地网络权限。")
+        }
+    }
+
 }

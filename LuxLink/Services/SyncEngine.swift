@@ -328,7 +328,20 @@ public final class SyncEngine {
     private let observerBag = WorkspaceObserverBag()
     private var manualPreviewBuiltInAnchor: Float?
     private var lastErrorReconnectTime: Date?
+    let wledDisplayPower = WLEDDisplayPower()
     private var isDisplaysAsleep = false
+
+    func setWLEDDisplayPowerEnabled(_ enabled: Bool) {
+        var count: UInt32 = 0
+        var currentPower: Bool?
+        if CGGetOnlineDisplayList(0, nil, &count) == .success, count > 0 {
+            var displays = [CGDirectDisplayID](repeating: 0, count: Int(count))
+            if CGGetOnlineDisplayList(count, &displays, &count) == .success, count > 0 {
+                currentPower = displays.prefix(Int(count)).contains { CGDisplayIsAsleep($0) == 0 }
+            }
+        }
+        wledDisplayPower.setEnabled(enabled, currentPower: currentPower)
+    }
     private var isStarted = false
     private var shouldShowOSDOnCurrentRamp = false
     private var facelightSnapshot: (syncMode: SyncMode, brightness: Int, subZero: Int, nightEnabled: Bool)?
@@ -1628,6 +1641,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = false
+                self?.wledDisplayPower.screenChanged(isOn: true)
                 self?.scheduleReconnect(delay: 1.5, reason: L10n.text("屏幕唤醒，正在重建外接屏连接"), event: .wake)
             }
         }
@@ -1638,6 +1652,7 @@ public final class SyncEngine {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.isDisplaysAsleep = true
+                self?.wledDisplayPower.screenChanged(isOn: false)
                 self?.finishGuidedCalibration(measurements: nil)
                 self?.ddcController.invalidateConnection()
                 self?.externalGroup.suspend()

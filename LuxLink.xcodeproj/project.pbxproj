@@ -28,6 +28,7 @@
 		57BEE9EC5CB7500EDBFBA2C8 /* MenuBarWidgetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67EC0A88506D471E6A12997B /* MenuBarWidgetsView.swift */; };
 		58700F8775ACC8258A6D07D7 /* LuxLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B9D237CA03807215E73E5FC /* LuxLinkApp.swift */; };
 		5F93D8D32083ED3152617E2E /* DisplayDiagnosticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF43005C9A9279D4211D023 /* DisplayDiagnosticsTests.swift */; };
+		61D813C10EC903D031FA90FA /* WLEDDisplayPower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52DA5DD9B98D0ABA338B5720 /* WLEDDisplayPower.swift */; };
 		66B8B751D27923E025AAAB49 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FC04B9EDCD505F97F8BDB472 /* Carbon.framework */; };
 		6759F156589C13CDA9DE7A28 /* ExternalBrightnessGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B15EF8607D6B1ED92E68268 /* ExternalBrightnessGroup.swift */; };
 		69024CD36CF9F80314E7FCEA /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 7AA1A89A4C7E264E23BD9B16 /* AppIcon.icns */; };
@@ -35,6 +36,7 @@
 		7415673D63518DECA92A7FDA /* DDCController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E263867EEECB4C0D03EA68A2 /* DDCController.swift */; };
 		7434897F18B7F215BEC0A09E /* MenuBarConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB239F0D406EF02A3FA04525 /* MenuBarConfiguration.swift */; };
 		7621C2A906727D0E560315F3 /* DisplayTopologyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C1C49AA319225C8444DDB6 /* DisplayTopologyService.swift */; };
+		7F2297EA063A22C8F11442FA /* WLEDDisplayPowerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90BD3086C166DB058C2EEFA /* WLEDDisplayPowerTests.swift */; };
 		88F506DC9C2920BC24779B8E /* DisplayBrightnessProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58F498549345E925CFF32610 /* DisplayBrightnessProfile.swift */; };
 		91760B2A0FF05824A00DFA85 /* DisplayVisualController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 735636D97DDEC8ED0CE7934E /* DisplayVisualController.swift */; };
 		936AE4BC85A72B00E9A6E8E3 /* CalibrationPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FFDF80B8C85009EAD67160B /* CalibrationPoint.swift */; };
@@ -97,6 +99,7 @@
 		4B5C8F9FAA3FE48D2F59ADA6 /* DisplayPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayPreset.swift; sourceTree = "<group>"; };
 		4DB86CBA93E52FB1B75E6C2B /* DisplayDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayDiagnostics.swift; sourceTree = "<group>"; };
 		50814EB8F34BD09D2BE73560 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		52DA5DD9B98D0ABA338B5720 /* WLEDDisplayPower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WLEDDisplayPower.swift; sourceTree = "<group>"; };
 		58F498549345E925CFF32610 /* DisplayBrightnessProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayBrightnessProfile.swift; sourceTree = "<group>"; };
 		618E113063B65684B295D993 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		631459877EBD73B18D550050 /* BrightnessMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessMonitor.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		F1BC137D2E336FD0A64562EC /* LuxLinkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LuxLinkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F205C0DEB41F7368CC653EA6 /* DisplayBrightnessControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayBrightnessControls.swift; sourceTree = "<group>"; };
 		F504ADB78EDADEE59393D8D9 /* BrightnessTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessTransition.swift; sourceTree = "<group>"; };
+		F90BD3086C166DB058C2EEFA /* WLEDDisplayPowerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WLEDDisplayPowerTests.swift; sourceTree = "<group>"; };
 		FC04B9EDCD505F97F8BDB472 /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
 		FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuxLinkTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -230,6 +234,7 @@
 				B3BD020CB9A91774A8055975 /* PresetStore.swift */,
 				A23E11E929E9867296BB8F73 /* SubZeroHotkeyMonitor.swift */,
 				2A279FDE2F7E028FF3DDAB44 /* SyncEngine.swift */,
+				52DA5DD9B98D0ABA338B5720 /* WLEDDisplayPower.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -266,6 +271,7 @@
 				4AF43005C9A9279D4211D023 /* DisplayDiagnosticsTests.swift */,
 				9E4B63B5DA040FD8826B9452 /* LocalizationTests.swift */,
 				FFA6E26079422D5F0D853413 /* LuxLinkTests.swift */,
+				F90BD3086C166DB058C2EEFA /* WLEDDisplayPowerTests.swift */,
 			);
 			path = LuxLinkTests;
 			sourceTree = "<group>";
@@ -430,6 +436,7 @@
 				41EB90633B26E20AF58C5B75 /* SubZeroHotkeyMonitor.swift in Sources */,
 				443B3BBC98CE49B949D0A6E5 /* SyncEngine.swift in Sources */,
 				33438F7C0344E1C511372FE1 /* SyncMode.swift in Sources */,
+				61D813C10EC903D031FA90FA /* WLEDDisplayPower.swift in Sources */,
 				4032BA24548047A2AE7EE897 /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -443,6 +450,7 @@
 				5F93D8D32083ED3152617E2E /* DisplayDiagnosticsTests.swift in Sources */,
 				E133F0F847506C132C9AB55C /* LocalizationTests.swift in Sources */,
 				CF96CDB45C6466EE0FC1D930 /* LuxLinkTests.swift in Sources */,
+				7F2297EA063A22C8F11442FA /* WLEDDisplayPowerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -324,3 +324,15 @@
 "对所有外接屏使用软件调光。关闭后优先使用 DDC/CI。" = "Use software dimming on all external displays. Turn this off to prefer DDC/CI.";
 "辅助功能已授权。亮度键拦截暂时无法启用。" = "Accessibility access is granted. Brightness key interception is temporarily unavailable.";
 "重试" = "Retry";
+
+// WLED display power
+"WLED 屏幕电源联动" = "WLED Display Power Sync";
+"WLED 局域网 IP" = "WLED local IP address";
+"测试连接" = "Test connection";
+"亮屏开灯，息屏关灯" = "Turn the lights on when the display wakes and off when it sleeps";
+"仅控制整个 WLED 的电源，不改亮度和色温。Mac 和 WLED 需在同一局域网。" = "Controls power for the entire WLED device, without changing brightness or color temperature. Mac and WLED must be on the same local network.";
+"正在连接 WLED…" = "Connecting to WLED…";
+"WLED 连接正常" = "WLED is reachable";
+"WLED 已开启" = "WLED is on";
+"WLED 已关闭" = "WLED is off";
+"未收到 WLED 确认，请检查地址、局域网和本地网络权限。" = "WLED did not confirm the request. Check its address, the local network, and Local Network permissions.";
