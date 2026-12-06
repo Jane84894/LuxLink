@@ -41,6 +41,28 @@ public enum InputSourceOption: UInt16, Codable, CaseIterable, Identifiable, Send
     }
 }
 
+/// A visibility preference, independent of the monitor's active input and DDC support.
+struct InputSourceVisibility: Equatable {
+    private(set) var hidden: Set<InputSourceOption>
+
+    init(hiddenCodes: [Int] = []) {
+        hidden = Set(hiddenCodes.compactMap { code in
+            UInt16(exactly: code).flatMap(InputSourceOption.init(rawValue:))
+        })
+    }
+
+    var hiddenCodes: [Int] { hidden.map { Int($0.rawValue) }.sorted() }
+    var visibleOptions: [InputSourceOption] {
+        InputSourceOption.allCases.filter(isVisible)
+    }
+
+    func isVisible(_ option: InputSourceOption) -> Bool { !hidden.contains(option) }
+
+    mutating func setVisible(_ visible: Bool, for option: InputSourceOption) {
+        if visible { hidden.remove(option) } else { hidden.insert(option) }
+    }
+}
+
 /// 一键场景预设模型（对标 Lunar Presets）
 public struct DisplayPreset: Codable, Identifiable, Equatable, Hashable, Sendable {
     public let id: UUID

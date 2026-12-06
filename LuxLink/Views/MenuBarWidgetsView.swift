@@ -736,11 +736,17 @@ private struct InputSourceCompactWidget: View {
                     .truncationMode(.tail)
             }
 
-            GlassEffectContainer(spacing: 6) {
-                LuxFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
-                    ForEach(InputSourceOption.allCases) { option in
-                        let isSelected = engine.externalInputSource == Int(option.rawValue)
-                        inputPill(for: option, isSelected: isSelected)
+            if engine.inputSourceVisibility.visibleOptions.isEmpty {
+                Text(L10n.text("已隐藏全部输入源快捷按钮"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                GlassEffectContainer(spacing: 6) {
+                    LuxFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(engine.inputSourceVisibility.visibleOptions) { option in
+                            let isSelected = engine.externalInputSource == Int(option.rawValue)
+                            inputPill(for: option, isSelected: isSelected)
+                        }
                     }
                 }
             }

@@ -348,3 +348,8 @@
 "这台 WLED 没有可调色温的灯带。" = "No tunable-white lights were found on this WLED controller.";
 "正在读取 WLED 色温…" = "Reading WLED color temperature…";
 "刷新 WLED 色温" = "Refresh WLED color temperature";
+
+// Input source visibility
+"显示哪些输入源" = "Visible Input Sources";
+"关闭不需要的接口，可同时从这里和顶部菜单隐藏。不影响当前输入。" = "Hide unused ports here and in the menu bar without switching the active input.";
+"已隐藏全部输入源快捷按钮" = "All input shortcuts are hidden.";

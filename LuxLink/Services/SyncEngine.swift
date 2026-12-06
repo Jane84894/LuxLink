@@ -34,6 +34,7 @@ public final class SyncEngine {
     private static let subZeroStepKey = "LuxLink.subZeroStepPercent.v1"
     private static let osdHideDelayKey = "LuxLink.osdHideDelaySeconds.v1"
     private static let menuBarConfigKey = "LuxLink.menuBarConfiguration.v1"
+    private static let inputSourceVisibilityKey = "LuxLink.hiddenInputSources.v1"
     private static let lastSavedConfigDateKey = "LuxLink.lastSavedConfigDate.v1"
     nonisolated public static let cliNotificationName = Notification.Name("com.local.LuxLink.cliCommand")
     nonisolated public static let openMainSettingsNotificationName = Notification.Name("com.local.LuxLink.openMainSettings")
@@ -306,6 +307,16 @@ public final class SyncEngine {
         }
     }
 
+    private(set) var inputSourceVisibility: InputSourceVisibility {
+        didSet {
+            userDefaults.set(inputSourceVisibility.hiddenCodes, forKey: Self.inputSourceVisibilityKey)
+        }
+    }
+
+    func setInputSourceVisible(_ option: InputSourceOption, visible: Bool) {
+        inputSourceVisibility.setVisible(visible, for: option)
+    }
+
     /// 最近一次用户手动点击保存或导出配置的时间
     public private(set) var lastSavedConfigDate: Date?
 
@@ -365,6 +376,9 @@ public final class SyncEngine {
         self.calibrationStore = calibrationStore
         self.presetStore = presetStore
         self.userDefaults = userDefaults
+        self.inputSourceVisibility = InputSourceVisibility(
+            hiddenCodes: userDefaults.array(forKey: Self.inputSourceVisibilityKey) as? [Int] ?? []
+        )
         let profiles = DisplayProfileStore(defaults: userDefaults)
         self.displayProfiles = profiles
         self.externalGroup = ExternalBrightnessGroup(profiles: profiles)

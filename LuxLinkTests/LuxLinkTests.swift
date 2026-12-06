@@ -752,3 +752,24 @@ struct MenuBarPanelHeightTests {
         #expect(longer.height == 570 && longer.needsScroll)
     }
 }
+
+struct InputSourceVisibilityTests {
+    @Test func hidesAndRestoresIndividualPortsInTheirOriginalOrder() {
+        var settings = InputSourceVisibility()
+        let initial = settings.visibleOptions
+        settings.setVisible(false, for: .usbC)
+        #expect(!settings.isVisible(.usbC))
+        #expect(settings.visibleOptions == initial.filter { $0 != .usbC })
+        let reloaded = InputSourceVisibility(hiddenCodes: settings.hiddenCodes)
+        #expect(reloaded == settings)
+        settings.setVisible(true, for: .usbC)
+        #expect(settings.visibleOptions == initial)
+    }
+
+    @Test func acceptsEmptyListsOfVisiblePortsAndIgnoresUnknownCodes() {
+        let sources = InputSourceOption.allCases.map { Int($0.rawValue) }
+        let none = InputSourceVisibility(hiddenCodes: sources + [0, 999, -1])
+        #expect(none.visibleOptions.isEmpty)
+        #expect(none.hiddenCodes == sources.sorted())
+    }
+}

@@ -41,7 +41,7 @@ struct DisplayManagementTabView: View {
             }
         ) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 8)], spacing: 8) {
-                ForEach(InputSourceOption.allCases) { option in
+                ForEach(engine.inputSourceVisibility.visibleOptions) { option in
                     let isSelected = engine.externalInputSource == Int(option.rawValue)
                     LuxSelectableTile(isSelected: isSelected, tint: .accentColor) {
                         engine.switchInputSource(option)
@@ -59,6 +59,34 @@ struct DisplayManagementTabView: View {
                         }
                     }
                     .disabled(engine.connectedDisplay == nil)
+                }
+            }
+
+            if engine.inputSourceVisibility.visibleOptions.isEmpty {
+                Text(L10n.text("已隐藏全部输入源快捷按钮"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L10n.text("显示哪些输入源"))
+                    .font(.subheadline.weight(.semibold))
+                Text(L10n.text("关闭不需要的接口，可同时从这里和顶部菜单隐藏。不影响当前输入。"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
+                    ForEach(InputSourceOption.allCases) { option in
+                        Toggle(option.displayName, isOn: Binding(
+                            get: { engine.inputSourceVisibility.isVisible(option) },
+                            set: { engine.setInputSourceVisible(option, visible: $0) }
+                        ))
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                    }
                 }
             }
         }
