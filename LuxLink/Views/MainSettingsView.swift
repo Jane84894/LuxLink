@@ -220,6 +220,7 @@ struct MainSettingsView: View {
         case .displaysAndClock:
             DisplayManagementTabView(engine: engine, usesScrollContainer: false)
             wledSettings
+            WLEDColorWidget(control: engine.wledDisplayPower)
         case .configAndSystem:
             ConfigAndSystemSettingsSection(engine: engine, language: $language)
         }

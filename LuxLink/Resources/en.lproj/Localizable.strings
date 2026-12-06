@@ -336,3 +336,15 @@
 "WLED 已开启" = "WLED is on";
 "WLED 已关闭" = "WLED is off";
 "未收到 WLED 确认，请检查地址、局域网和本地网络权限。" = "WLED did not confirm the request. Check its address, the local network, and Local Network permissions.";
+
+// WLED color temperature
+"WLED 色温滑块" = "WLED Color Temperature";
+"调整局域网 WLED 灯光的冷暖" = "Adjust the warmth of WLED lights on your local network";
+"请先在「屏幕与昼夜定时」填写 WLED 地址。" = "Enter the WLED address under Displays and Scheduling first.";
+"暖白" = "Warm";
+"冷白" = "Cool";
+"灯带色温不同，拖动会将支持调色温的灯带统一。" = "The lights differ. Moving the slider matches all compatible light strips.";
+"未能同步 WLED，请重试。" = "Could not sync with WLED. Try again.";
+"这台 WLED 没有可调色温的灯带。" = "No tunable-white lights were found on this WLED controller.";
+"正在读取 WLED 色温…" = "Reading WLED color temperature…";
+"刷新 WLED 色温" = "Refresh WLED color temperature";

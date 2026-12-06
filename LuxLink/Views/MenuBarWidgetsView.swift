@@ -30,7 +30,66 @@ struct MenuBarWidgetRenderer: View {
             InputSourceCompactWidget(engine: engine)
         case .miniCurve:
             MiniCurveWidget(engine: engine)
+        case .wledColorTemperature:
+            WLEDColorWidget(control: engine.wledDisplayPower)
         }
+    }
+}
+
+struct WLEDColorWidget: View {
+    let control: WLEDDisplayPower
+
+    var body: some View {
+        LuxSectionCard(title: L10n.text("WLED 色温滑块"), systemImage: "lightbulb.led") {
+            VStack(alignment: .leading, spacing: 6) {
+                if !control.addressIsValid {
+                    hint("请先在「屏幕与昼夜定时」填写 WLED 地址。")
+                } else if let value = control.colorValue {
+                    HStack {
+                        Text(L10n.text("暖白")).font(.caption)
+                        Slider(value: Binding(
+                            get: { Double(control.colorValue ?? value) },
+                            set: { control.setColor(Int($0.rounded())) }
+                        ), in: 0...255, step: 1)
+                        .accessibilityLabel(L10n.text("WLED 色温滑块"))
+                        .disabled(control.colorStatus == .loading)
+                        Text(L10n.text("冷白")).font(.caption)
+                        refreshButton
+                    }
+                    if control.mixedColor { hint("灯带色温不同，拖动会将支持调色温的灯带统一。") }
+                    if control.colorStatus == .failed { hint("未能同步 WLED，请重试。") }
+                } else {
+                    HStack {
+                        if control.colorStatus == .unsupported {
+                            hint("这台 WLED 没有可调色温的灯带。")
+                        } else if control.colorStatus == .loading {
+                            hint("正在读取 WLED 色温…")
+                        } else {
+                            hint("未能同步 WLED，请重试。")
+                        }
+                        Spacer()
+                        refreshButton
+                    }
+                }
+            }
+        }
+        .task(id: control.address) { await control.refreshColor() }
+    }
+
+    private func hint(_ text: String) -> some View {
+        Text(L10n.text(text)).font(.caption).foregroundStyle(.secondary)
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await control.refreshColor() }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(L10n.text("刷新 WLED 色温"))
+        .help(L10n.text("刷新 WLED 色温"))
+        .disabled(control.colorStatus == .loading || control.colorStatus == .writing)
     }
 }
 

@@ -27,6 +27,25 @@ struct WLEDDisplayPowerTests {
         }
     }
 
+    @Test func colorRequestTargetsOnlyCCTSegments() throws {
+        let body = Data(#"{"info":{"brand":"WLED","leds":{"seglc":[6,1,6]}},"state":{"seg":[{"id":0,"cct":175},{"id":1,"cct":1},{"id":2,"cct":3000}]}}"#.utf8)
+        let segments = try WLEDDisplayPower.parseColorSegments(body)
+        #expect(segments.map(\.id) == [0, 2])
+        let request = try WLEDDisplayPower.colorRequest(address: "192.168.1.6", value: 255, segments: segments)
+        let data = try #require(request.httpBody)
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(json["seg"] as? [[String: Int]] == [["id": 0, "cct": 255], ["id": 2, "cct": 10091]])
+        #expect(json["on"] == nil && json["bri"] == nil && json["ps"] == nil)
+    }
+
+    @Test func menuBarColorControlIsSelectableWithoutChangingExistingLayout() {
+        var config = MenuBarConfiguration.preset(.simplified)
+        let existing = config.visibleComponentIDs()
+        #expect(!config.isVisible(.wledColorTemperature))
+        config.setVisible(true, for: .wledColorTemperature)
+        #expect(config.visibleComponentIDs() == existing + [.wledColorTemperature])
+    }
+
     @MainActor @Test func displayTransitionsAreOptInAndConfirmResponses() async throws {
         let name = "wled-test-\(UUID())"
         let defaults = try #require(UserDefaults(suiteName: name))

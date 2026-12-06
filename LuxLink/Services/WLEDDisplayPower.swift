@@ -13,6 +13,13 @@ final class WLEDDisplayPower {
             defaults.set(address, forKey: Self.addressKey)
             if address != oldValue {
                 setEnabled(false, currentPower: nil)
+                colorTask?.cancel()
+                colorTask = nil
+                colorSegments = []
+                colorValue = nil
+                colorStatus = .idle
+                mixedColor = false
+                requestedColor = nil
             }
         }
     }
@@ -25,6 +32,22 @@ final class WLEDDisplayPower {
     @ObservationIgnored private var pendingPower: Bool?
     static let addressKey = "wledDisplayPowerAddress"
     static let enabledKey = "wledDisplayPowerEnabled"
+
+    enum ColorStatus { case idle, loading, ready, writing, unsupported, failed }
+    struct ColorSegment: Equatable {
+        let id: Int
+        let current: Int
+        var usesKelvin: Bool { current > 255 }
+        var relative: Int {
+            usesKelvin ? min(255, max(0, Int((Double(current - 1900) * 255 / 8191).rounded()))) : current
+        }
+    }
+    private(set) var colorStatus = ColorStatus.idle
+    private(set) var colorValue: Int?
+    private(set) var mixedColor = false
+    @ObservationIgnored private var colorSegments: [ColorSegment] = []
+    @ObservationIgnored private var colorTask: Task<Void, Never>?
+    @ObservationIgnored private var requestedColor: Int?
 
     init(defaults: UserDefaults = .standard,
          wakeRetryDelays: [UInt64] = [1, 3],
@@ -100,6 +123,97 @@ final class WLEDDisplayPower {
             request.httpBody = try JSONEncoder().encode(["on": power])
         }
         return request
+    }
+
+    nonisolated static func parseColorSegments(_ data: Data) throws -> [ColorSegment] {
+        guard let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let info = result["info"] as? [String: Any],
+              (info["brand"] as? String)?.lowercased() == "wled",
+              let leds = info["leds"] as? [String: Any],
+              let caps = leds["seglc"] as? [Int],
+              let state = result["state"] as? [String: Any],
+              let segments = state["seg"] as? [[String: Any]] else { throw ControlError.invalidResponse }
+        return segments.compactMap { segment in
+            guard let id = segment["id"] as? Int, caps.indices.contains(id), caps[id] & 4 != 0,
+                  let value = segment["cct"] as? Int,
+                  (0...255).contains(value) || (1000...20000).contains(value)
+            else { return nil }
+            return ColorSegment(id: id, current: value)
+        }
+    }
+
+    nonisolated static func colorRequest(address: String, value: Int, segments: [ColorSegment]) throws -> URLRequest {
+        var request = try Self.request(address: address, power: nil)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let level = min(255, max(0, value))
+        let values = segments.map { segment in
+            ["id": segment.id, "cct": segment.usesKelvin ? 1900 + Int((Double(level) * 8191 / 255).rounded()) : level]
+        }
+        let payload: [String: Any] = ["seg": values, "udpn": ["nn": true]]
+        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+        return request
+    }
+
+    func refreshColor() async {
+        guard colorTask == nil, colorStatus != .loading,
+              let request = try? Self.request(address: address, power: nil) else { return }
+        let host = address
+        colorStatus = .loading
+        do {
+            let (data, response) = try await load(request)
+            try Task.checkCancellation()
+            guard address == host else { return }
+            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode)
+            else { throw ControlError.invalidResponse }
+            colorSegments = try Self.parseColorSegments(data)
+            colorValue = colorSegments.first?.relative
+            mixedColor = Set(colorSegments.map(\.relative)).count > 1
+            colorStatus = colorValue == nil ? .unsupported : .ready
+        } catch {
+            guard address == host else { return }
+            colorStatus = Task.isCancelled ? .idle : .failed
+        }
+    }
+
+    func setColor(_ value: Int) {
+        guard !colorSegments.isEmpty, colorStatus != .loading else { return }
+        let level = min(255, max(0, value))
+        colorValue = level
+        mixedColor = false
+        requestedColor = level
+        guard colorTask == nil else { return }
+        colorStatus = .writing
+        let host = address
+        colorTask = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if !Task.isCancelled { self.colorTask = nil }
+            }
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .milliseconds(140))
+                    guard let target = self.requestedColor else { break }
+                    self.requestedColor = nil
+                    let request = try Self.colorRequest(address: host, value: target, segments: self.colorSegments)
+                    let (data, response) = try await self.load(request)
+                    try Task.checkCancellation()
+                    guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+                          let body = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                          body["success"] as? Bool == true
+                    else { throw ControlError.invalidResponse }
+                    if self.requestedColor == nil {
+                        self.colorStatus = .ready
+                        return
+                    }
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    self.requestedColor = nil
+                    self.colorStatus = .failed
+                    return
+                }
+            }
+        }
     }
 
     func setEnabled(_ value: Bool, currentPower: Bool?) {

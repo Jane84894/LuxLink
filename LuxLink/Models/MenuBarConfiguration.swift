@@ -12,6 +12,7 @@ public enum MenuBarComponentID: String, Codable, CaseIterable, Identifiable, Sen
     case presets
     case inputSource
     case miniCurve
+    case wledColorTemperature
 
     public var id: String { rawValue }
 
@@ -27,6 +28,7 @@ public enum MenuBarComponentID: String, Codable, CaseIterable, Identifiable, Sen
         case .presets: return L10n.text("场景预设快捷栏")
         case .inputSource: return L10n.text("信号输入源切换")
         case .miniCurve: return L10n.text("映射曲线预览图")
+        case .wledColorTemperature: return L10n.text("WLED 色温滑块")
         }
     }
 
@@ -42,6 +44,7 @@ public enum MenuBarComponentID: String, Codable, CaseIterable, Identifiable, Sen
         case .presets: return L10n.text("快速点击切换白天 / 夜间 / 自定义场景")
         case .inputSource: return L10n.text("一键切换 HDMI / DisplayPort / USB-C")
         case .miniCurve: return L10n.text("紧凑展示当前双屏映射曲线走势")
+        case .wledColorTemperature: return L10n.text("调整局域网 WLED 灯光的冷暖")
         }
     }
 
@@ -57,6 +60,7 @@ public enum MenuBarComponentID: String, Codable, CaseIterable, Identifiable, Sen
         case .presets: return "wand.and.stars"
         case .inputSource: return "cable.connector"
         case .miniCurve: return "chart.xyaxis.line"
+        case .wledColorTemperature: return "lightbulb.led"
         }
     }
 }
