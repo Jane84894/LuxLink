@@ -735,3 +735,20 @@ struct SubZeroCalibrationTests {
         #expect(engineB.calibrationStore.interpolatedExternalBrightness(for: 0.30) == 44)
     }
 }
+
+
+struct MenuBarPanelHeightTests {
+    @Test func compactAndTallMenusFollowTheMeasuredContent() {
+        let compact = MenuBarPanelHeight(content: 320, screen: 900)
+        let taller = MenuBarPanelHeight(content: 642, screen: 900)
+        #expect(compact.height == 320 && !compact.needsScroll)
+        #expect(taller.height == 642 && !taller.needsScroll)
+    }
+
+    @Test func scrollingStartsOnlyBeyondTheUsableScreenHeight() {
+        let exact = MenuBarPanelHeight(content: 570, screen: 600)
+        let longer = MenuBarPanelHeight(content: 571, screen: 600)
+        #expect(exact.height == 570 && !exact.needsScroll)
+        #expect(longer.height == 570 && longer.needsScroll)
+    }
+}

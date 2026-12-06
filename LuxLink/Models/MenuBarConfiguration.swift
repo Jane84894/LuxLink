@@ -196,3 +196,18 @@ public struct MenuBarConfiguration: Codable, Equatable, Sendable {
         return result
     }
 }
+
+
+/// Uses actual rendered height, so conditional controls that expand also resize the panel.
+struct MenuBarPanelHeight {
+    let content: CGFloat
+    let screen: CGFloat
+
+    private var limit: CGFloat {
+        // Leave room for the popover gap and system chrome beyond the usable desktop.
+        max(1, screen.rounded(.down) - 30)
+    }
+
+    var height: CGFloat { min(max(1, content.rounded(.up)), limit) }
+    var needsScroll: Bool { content.rounded(.up) > limit }
+}

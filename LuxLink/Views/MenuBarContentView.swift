@@ -6,31 +6,44 @@ struct MenuBarContentView: View {
     @Bindable var engine: SyncEngine
     let onOpenMainSettings: () -> Void
 
+    @State private var naturalHeight: CGFloat?
+    @State private var screenHeight: CGFloat?
+
     var body: some View {
         let visibleComponents = engine.menuBarConfiguration.components.filter(\.isVisible)
+        let layout = MenuBarPanelHeight(
+            content: naturalHeight ?? 220,
+            screen: screenHeight ?? NSScreen.main?.visibleFrame.height ?? 640
+        )
 
-        VStack(alignment: .leading, spacing: LuxDesignMetrics.popoverSpacing) {
-            headerSection
+        ScrollView {
+            VStack(alignment: .leading, spacing: LuxDesignMetrics.popoverSpacing) {
+                headerSection
 
-            if visibleComponents.isEmpty {
-                emptyComponentsNotice
-            } else if visibleComponents.count > 4 {
-                ScrollView {
+                if visibleComponents.isEmpty {
+                    emptyComponentsNotice
+                } else {
                     widgetsStack(visibleComponents)
-                        .padding(.vertical, 2)
                 }
-                .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
-                .frame(maxHeight: 470)
-            } else {
-                widgetsStack(visibleComponents)
-            }
 
-            AutomaticBrightnessHoldControl(engine: engine)
-            DisplayBrightnessMenuControls(engine: engine)
-            footerSection
+                AutomaticBrightnessHoldControl(engine: engine)
+                DisplayBrightnessMenuControls(engine: engine)
+                footerSection
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.size.height.rounded(.up)
+            } action: { height in
+                naturalHeight = height
+            }
         }
-        .padding(14)
-        .frame(width: LuxDesignMetrics.popoverWidth)
+        .scrollDisabled(!layout.needsScroll)
+        .scrollIndicators(layout.needsScroll ? .automatic : .hidden)
+        .scrollEdgeEffectStyle(.soft, for: [.top, .bottom])
+        .frame(width: LuxDesignMetrics.popoverWidth, height: layout.height)
+        .background(MenuBarScreenProbe { height in screenHeight = height })
     }
 
     private func widgetsStack(_ components: [MenuBarComponentItem]) -> some View {
@@ -190,5 +203,57 @@ struct MenuBarContentView: View {
                 .fixedSize()
             }
         }
+    }
+}
+
+
+/// Measures the actual display hosting the menu, not whichever display last had focus.
+private struct MenuBarScreenProbe: NSViewRepresentable {
+    var onHeight: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> ScreenView {
+        let view = ScreenView()
+        view.onHeight = onHeight
+        return view
+    }
+
+    func updateNSView(_ view: ScreenView, context: Context) {
+        view.onHeight = onHeight
+        view.measure()
+    }
+
+    final class ScreenView: NSView {
+        var onHeight: ((CGFloat) -> Void)?
+        private var lastHeight: CGFloat?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let notifications = NotificationCenter.default
+            notifications.removeObserver(self)
+            lastHeight = nil
+            if let window {
+                notifications.addObserver(self, selector: #selector(screenChanged),
+                                          name: NSWindow.didChangeScreenNotification, object: window)
+                notifications.addObserver(self, selector: #selector(screenChanged),
+                                          name: NSApplication.didChangeScreenParametersNotification, object: nil)
+            }
+            measure()
+        }
+
+        @objc private func screenChanged(_ notification: Notification) { measure() }
+
+        func measure() {
+            guard let screen = window?.screen else { return }
+            let height = screen.visibleFrame.height
+            guard height > 0, height != lastHeight else { return }
+            lastHeight = height
+            // Avoid mutating SwiftUI state during its NSView update/layout pass.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.lastHeight == height else { return }
+                self.onHeight?(height)
+            }
+        }
+
+        deinit { NotificationCenter.default.removeObserver(self) }
     }
 }
