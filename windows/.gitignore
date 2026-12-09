@@ -1,0 +1,7 @@
+*.exe
+*.zip
+__pycache__/
+*.pyc
+build/
+*.pem
+*.pfx
