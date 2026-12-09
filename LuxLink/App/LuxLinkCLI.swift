@@ -21,6 +21,17 @@ enum LuxLinkCLI {
         case "--help", "-h", "help":
             printHelp()
             return 0
+        case "--restore-desktop":
+            guard arguments.count == 3,
+                  let data = Data(base64Encoded: arguments[2]),
+                  let identities = try? JSONDecoder().decode([DisplayTopologyService.RecoveryIdentity].self, from: data),
+                  let ids = DisplayTopologyService.resolveRecoveryIDs(identities) else { return 2 }
+            let active = Set(DisplayTopologyService.activeDisplayIDs())
+            let missing = ids.filter { !active.contains($0) }
+            guard !missing.isEmpty else { return 0 }
+            return MainActor.assumeIsolated {
+                DisplayTopologyService.setDesktopEnabled(true, displayIDs: missing) ? 0 : 3
+            }
         case "status", "get":
             return runStatus()
         case "set":

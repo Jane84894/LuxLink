@@ -155,6 +155,18 @@ public final class SyncEngine {
     public private(set) var connectedDisplay: ExternalDisplayInfo?
     public private(set) var softwareBrightnessDisplay: DisplayTopologyItem?
     public private(set) var topologyItems: [DisplayTopologyItem] = []
+    private var suspendedDesktopDisplays: [DisplayTopologyService.RecoveryIdentity] = []
+    private(set) var isConfiguringInternalOnly = false
+    var hasSuspendedDesktopDisplays: Bool { !suspendedDesktopDisplays.isEmpty }
+    var canToggleInternalOnly: Bool {
+        guard !isConfiguringInternalOnly else { return false }
+        if hasSuspendedDesktopDisplays { return true }
+        return DisplayTopologyService.supportsInternalOnlyMode
+            && topologyItems.contains(where: \.isBuiltIn)
+            && topologyItems.contains(where: { !$0.isBuiltIn })
+            && !topologyItems.contains(where: \.isMirrored)
+    }
+
 
     public var canAdjustExternalBrightness: Bool {
         softwareBrightnessDisplay != nil || (!forceSoftwareDimming && connectedDisplay != nil)
@@ -1255,6 +1267,75 @@ public final class SyncEngine {
     }
 
     // MARK: - 多屏拓扑与分辨率切换
+
+    func toggleInternalOnly() {
+        guard !isConfiguringInternalOnly else { return }
+        if hasSuspendedDesktopDisplays {
+            restoreSuspendedDesktopDisplays()
+            return
+        }
+
+        let targets = DisplayTopologyService.internalOnlyTargets()
+        let identities = targets.compactMap { DisplayTopologyService.RecoveryIdentity(display: $0) }
+        guard !targets.isEmpty, targets.count == identities.count,
+              DisplayTopologyService.resolveRecoveryIDs(identities).map({ Set($0) }) == Set(targets) else {
+            statusNote = L10n.text("请打开内置屏并退出镜像后再试")
+            return
+        }
+
+        isConfiguringInternalOnly = true
+        suspendedDesktopDisplays = identities
+        guard DisplayTopologyService.setDesktopEnabled(false, displayIDs: targets) else {
+            suspendedDesktopDisplays.removeAll()
+            isConfiguringInternalOnly = false
+            statusNote = L10n.text("无法暂时断开外接屏")
+            return
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+            guard let self else { return }
+            self.topologyItems = DisplayTopologyService.snapshot()
+            self.isConfiguringInternalOnly = false
+            if self.topologyItems.contains(where: \.isBuiltIn)
+                && self.topologyItems.allSatisfy(\.isBuiltIn) {
+                self.statusNote = L10n.text("仅内置屏正在使用")
+            } else {
+                self.restoreSuspendedDesktopDisplays(rollingBack: true)
+            }
+        }
+    }
+
+    private func restoreSuspendedDesktopDisplays(rollingBack: Bool = false) {
+        isConfiguringInternalOnly = true
+        DisplayTopologyService.restoreInHelper(suspendedDesktopDisplays) { [weak self] accepted in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                guard accepted else {
+                    self.isConfiguringInternalOnly = false
+                    self.statusNote = L10n.text("无法恢复外接屏；请切回 Mac 输入源，或退出 LuxLink 后重新连接")
+                    return
+                }
+                self.verifyRestoredDesktop(rollingBack: rollingBack, attemptsLeft: 8)
+            }
+        }
+    }
+
+    private func verifyRestoredDesktop(rollingBack: Bool, attemptsLeft: Int) {
+        topologyItems = DisplayTopologyService.snapshot()
+        if let ids = DisplayTopologyService.resolveRecoveryIDs(suspendedDesktopDisplays),
+           Set(ids).isSubset(of: Set(topologyItems.map(\.id))) {
+            suspendedDesktopDisplays.removeAll()
+            isConfiguringInternalOnly = false
+            statusNote = rollingBack ? L10n.text("无法暂时断开外接屏") : L10n.text("外接屏已恢复")
+        } else if attemptsLeft > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.verifyRestoredDesktop(rollingBack: rollingBack, attemptsLeft: attemptsLeft - 1)
+            }
+        } else {
+            isConfiguringInternalOnly = false
+            statusNote = L10n.text("无法恢复外接屏；请切回 Mac 输入源，或退出 LuxLink 后重新连接")
+        }
+    }
 
     public func applyDisplayMode(_ option: DisplayModeOption, for displayID: CGDirectDisplayID) {
         if DisplayTopologyService.applyMode(option, to: displayID) {

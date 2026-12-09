@@ -736,6 +736,19 @@ private struct InputSourceCompactWidget: View {
                     .truncationMode(.tail)
             }
 
+            Button {
+                engine.toggleInternalOnly()
+            } label: {
+                Label(
+                    engine.hasSuspendedDesktopDisplays ? L10n.text("恢复外接屏") : L10n.text("仅使用内置屏"),
+                    systemImage: engine.hasSuspendedDesktopDisplays ? "display.2" : "laptopcomputer"
+                )
+            }
+            .font(.caption)
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .disabled(!engine.canToggleInternalOnly)
+
             if engine.inputSourceVisibility.visibleOptions.isEmpty {
                 Text(L10n.text("已隐藏全部输入源快捷按钮"))
                     .font(.caption)

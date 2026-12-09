@@ -85,3 +85,41 @@ struct DisplayBrightnessFeaturesTests {
         #expect(!older.forceSoftwareDimming)
     }
 }
+
+@Suite("Built-in-only display selection")
+struct InternalOnlyDisplaySelectionTests {
+    @Test func selectsAllAndOnlyActiveExternalDisplays() {
+        #expect(DisplayTopologyService.internalOnlyTargets(active: [9, 1, 7], builtIn: [1], mirrored: []) == [9, 7])
+    }
+
+    @Test func doesNotDisconnectIfBuiltInIsNotActive() {
+        #expect(DisplayTopologyService.internalOnlyTargets(active: [9], builtIn: [1], mirrored: []).isEmpty)
+        #expect(DisplayTopologyService.internalOnlyTargets(active: [], builtIn: [1], mirrored: []).isEmpty)
+    }
+
+    @Test func doesNotDisconnectOnlyScreenOrMirroredLayouts() {
+        #expect(DisplayTopologyService.internalOnlyTargets(active: [1], builtIn: [1], mirrored: []).isEmpty)
+        #expect(DisplayTopologyService.internalOnlyTargets(active: [1, 9], builtIn: [1], mirrored: [9]).isEmpty)
+    }
+}
+
+@Suite("External display recovery identity")
+struct ExternalDisplayRecoveryIdentityTests {
+    typealias Identity = DisplayTopologyService.RecoveryIdentity
+
+    @Test func resolvesTheSameHardwareAfterItsDisplayIdentifierChanges() {
+        let previous = Identity(uuid: "before", vendor: 25001, model: 12294, serial: 10)
+        let current = Identity(uuid: "after", vendor: 25001, model: 12294, serial: 10)
+        let other = Identity(uuid: "other", vendor: 25001, model: 12294, serial: 20)
+        #expect(previous.match(in: [7: current, 8: other]) == 7)
+        #expect(previous.match(in: [8: other]) == nil)
+    }
+
+    @Test func doesNotGuessBetweenSameModelDisplaysWithoutSerialNumbers() {
+        let previous = Identity(uuid: nil, vendor: 25001, model: 12294, serial: 0)
+        let a = Identity(uuid: "a", vendor: 25001, model: 12294, serial: 0)
+        let b = Identity(uuid: "b", vendor: 25001, model: 12294, serial: 0)
+        #expect(previous.match(in: [7: a, 8: b]) == nil)
+        #expect(previous.match(in: [7: a]) == 7)
+    }
+}

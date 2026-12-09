@@ -353,3 +353,13 @@
 "显示哪些输入源" = "Visible Input Sources";
 "关闭不需要的接口，可同时从这里和顶部菜单隐藏。不影响当前输入。" = "Hide unused ports here and in the menu bar without switching the active input.";
 "已隐藏全部输入源快捷按钮" = "All input shortcuts are hidden.";
+
+/* Built-in-only desktop mode */
+"恢复外接屏" = "Restore External Displays";
+"仅使用内置屏" = "Use Built-in Display Only";
+"请打开内置屏并退出镜像后再试" = "Enable the built-in display and turn off mirroring before trying again.";
+"无法暂时断开外接屏" = "Could not temporarily disconnect the external displays.";
+"仅内置屏正在使用" = "Only the built-in display is active.";
+"外接屏已恢复" = "External displays restored.";
+"无法恢复外接屏；请切回 Mac 输入源，或退出 LuxLink 后重新连接" = "Could not restore the external displays. Switch back to the Mac input, or quit LuxLink and reconnect.";
+"暂时从 Mac 桌面移除外接屏，不关闭显示器电源。切回 Mac 输入源后可恢复。" = "Temporarily remove external displays from the Mac desktop without powering them off. Restore them after switching back to the Mac input.";

@@ -40,6 +40,22 @@ struct DisplayManagementTabView: View {
                 )
             }
         ) {
+            Button {
+                engine.toggleInternalOnly()
+            } label: {
+                Label(
+                    engine.hasSuspendedDesktopDisplays ? L10n.text("恢复外接屏") : L10n.text("仅使用内置屏"),
+                    systemImage: engine.hasSuspendedDesktopDisplays ? "display.2" : "laptopcomputer"
+                )
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .disabled(!engine.canToggleInternalOnly)
+            Text(L10n.text("暂时从 Mac 桌面移除外接屏，不关闭显示器电源。切回 Mac 输入源后可恢复。"))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 8)], spacing: 8) {
                 ForEach(engine.inputSourceVisibility.visibleOptions) { option in
                     let isSelected = engine.externalInputSource == Int(option.rawValue)
