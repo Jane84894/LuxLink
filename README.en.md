@@ -104,3 +104,9 @@ The `mode` command and software dimming require the menu bar app to be running. 
 ## Release builds
 
 Run **Build macOS release** manually in GitHub Actions to build the Apple silicon DMG and ZIP. Pushing a version tag that starts with `v`, such as `v1.0.0`, publishes both packages and the installation instructions to the corresponding GitHub Release. [Build workflow](.github/workflows/release.yml)
+
+### WLED LAN Lighting Integration
+
+Enter the WLED controller's local network IPv4 address under **Main Settings → Display & Schedule**. You can first click **Test Connection** for a read-only check. When **Turn on when the display wakes, turn off when it sleeps** is enabled, while LuxLink is running it controls the power of the entire controller in response to macOS display sleep and wake events. It does not change brightness, color temperature, presets, or segment configuration. After changing the address, re-enable the integration. The Mac and WLED must be able to communicate; reserving a fixed address for the controller in your router is recommended. Turning off an external display with its physical button may not trigger a macOS display sleep event. If the computer disconnects from the network before entering system sleep, the command to turn the lights off may not be delivered.
+
+Under **Main Settings → Menu Bar Components**, you can enable and reorder the **WLED Color Temperature Slider**. You can also adjust color temperature directly under **Display & Schedule**. The slider reads the actual WLED state and adjusts all CCT-capable LED strips on the same controller together. It changes only color temperature—not power or brightness—and operates independently of the display wake integration.
